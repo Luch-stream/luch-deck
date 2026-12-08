@@ -41,8 +41,27 @@ build-options:
     RUSTFLAGS: -C link-arg=-lavcodec -C link-arg=-lavutil -C link-arg=-ldrm -C link-arg=-lEGL -C link-arg=-lGLESv2 -C link-arg=-lva
 
 modules:
-  # Only what luchd and luch-kms use: VA-API H.264 / HEVC / AV1 encoding on frames imported from DRM, and AAC for a
-  # TV with Cast that takes no Opus.
+  # FFmpeg's headers for NVIDIA's encoder API (MIT, headers only): NVENC is loaded from NVIDIA's driver when it opens,
+  # in a Flatpak from the org.freedesktop.Platform.GL.nvidia extension matching the host's driver. Needs driver 520.56+.
+  # The headers go at the end of the build; their notice stays (FFmpeg carries code from them).
+  - name: nv-codec-headers
+    buildsystem: simple
+    build-commands:
+      - make PREFIX=/app install
+      - install -d /app/share/licenses/nv-codec-headers
+      - sed -n '1,/\*\//p' include/ffnvcodec/nvEncodeAPI.h >/app/share/licenses/nv-codec-headers/LICENSE
+    cleanup:
+      - /include
+      - /lib/pkgconfig
+    sources:
+      - type: git
+        url: https://github.com/FFmpeg/nv-codec-headers.git
+        tag: n12.0.16.2
+        commit: 956b49b0d3a19465e8eb997b7e39c548ad9dd4b2
+
+  # Only what luchd and luch-kms use: VA-API H.264 / HEVC / AV1 encoding on frames imported from DRM, NVENC's on
+  # NVIDIA (pictures in memory), and AAC for a TV with Cast that takes no Opus. Without --enable-gpl or nonfree it is
+  # LGPL 2.1 or later: its texts go with it.
   - name: ffmpeg
     config-opts:
       - --enable-shared
@@ -56,9 +75,16 @@ modules:
       - --enable-encoder=h264_vaapi
       - --enable-encoder=hevc_vaapi
       - --enable-encoder=av1_vaapi
+      - --enable-ffnvcodec
+      - --enable-nvenc
+      - --enable-encoder=h264_nvenc
+      - --enable-encoder=hevc_nvenc
+      - --enable-encoder=av1_nvenc
       - --enable-encoder=aac
       - --enable-hwaccel=h264_vaapi
       - --enable-hwaccel=hevc_vaapi
+    post-install:
+      - install -Dm644 -t /app/share/licenses/ffmpeg LICENSE.md COPYING.LGPLv2.1
     sources:
       - type: archive
         url: https://ffmpeg.org/releases/ffmpeg-7.1.2.tar.xz
@@ -90,6 +116,8 @@ modules:
       - install -Dm644 assets/luch.svg /app/share/icons/hicolor/scalable/apps/toxblh.luch.Luch.svg
       - install -Dm644 deck/flatpak/deck/toxblh.luch.Luch.desktop /app/share/applications/toxblh.luch.Luch.desktop
       - install -Dm644 deck/flatpak/deck/toxblh.luch.Luch.Setup.desktop /app/share/applications/toxblh.luch.Luch.Setup.desktop
+      # Luch's licence (luch-linux and this repository are both GPL 3.0 or later).
+      - install -Dm644 LICENSE /app/share/licenses/toxblh.luch.Luch/LICENSE
     sources:
       # luchd, luchctl and luch-kms: luch-linux at a pinned commit (add `tag:` next to it when the commit is a release). Moving
       # the pin: change the commit, then build.sh vendors its crates.

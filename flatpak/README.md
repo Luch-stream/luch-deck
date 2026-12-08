@@ -1,7 +1,9 @@
 # Luch Flatpak and the Steam Deck setup
 
 `toxblh.luch.Luch.yml` builds `luchd`, `luchctl` and `luch-kms` from [luch-linux](https://github.com/Luch-stream/luch-linux)
-at the commit it pins, with a minimal FFmpeg (VA-API encoders only).
+at the commit it pins, with a minimal FFmpeg (VA-API and NVENC encoders; NVENC itself comes from NVIDIA's driver, in a
+Flatpak through the `org.freedesktop.Platform.GL.nvidia` extension). Licence texts are under `/app/share/licenses`;
+`tests/bundle-test.sh` checks the built Flatpak (CI runs it on the installed bundle).
 Besides the daemon it carries what a Steam Deck needs, so one file is the whole install:
 
 - `deck/luch-setup`: puts the Decky Loader plugin (and Decky Loader itself, if it is missing, after a

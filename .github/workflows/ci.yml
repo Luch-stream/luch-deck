@@ -40,7 +40,27 @@ jobs:
       - name: Shell syntax
         run: |
           for f in flatpak/deck/install.sh flatpak/deck/luch-setup flatpak/deck/deckyheal/*.sh flatpak/build.sh \
-                   flatpak/deck/tests/deck-root-test.sh; do bash -n "$f"; done
+                   flatpak/deck/tests/deck-root-test.sh flatpak/tests/bundle-test.sh; do bash -n "$f"; done
+
+      # The check of the built Flatpak's contents fails when something is missing (the Flatpak job runs it for real).
+      - name: The bundle check catches a missing widget or licence
+        run: |
+          t=$(mktemp -d)
+          mkdir -p "$t/share/luch/plasmoid/contents/ui" "$t/share/licenses/toxblh.luch.Luch" "$t/share/licenses/ffmpeg" \
+                   "$t/share/licenses/nv-codec-headers" "$t/lib"
+          echo '{ "KPlugin": { "Id": "toxblh.luch.panel" } }' >"$t/share/luch/plasmoid/metadata.json"
+          touch "$t/share/luch/plasmoid/contents/ui/main.qml"
+          echo 'GNU GENERAL PUBLIC LICENSE' >"$t/share/licenses/toxblh.luch.Luch/LICENSE"
+          echo 'LGPL' >"$t/share/licenses/ffmpeg/LICENSE.md"
+          echo 'GNU LESSER GENERAL PUBLIC LICENSE' >"$t/share/licenses/ffmpeg/COPYING.LGPLv2.1"
+          echo 'Permission is hereby granted' >"$t/share/licenses/nv-codec-headers/LICENSE"
+          printf 'h264_nvenc\0hevc_nvenc\0av1_nvenc\0h264_vaapi\0' >"$t/lib/libavcodec.so.61"
+          flatpak/tests/bundle-test.sh "$t"
+          # The widget copied into a folder of its own (plasmoid/plasmoid/metadata.json) is not the widget.
+          mkdir "$t/share/luch/plasmoid/plasmoid" && mv "$t/share/luch/plasmoid/metadata.json" "$t/share/luch/plasmoid/plasmoid/"
+          if flatpak/tests/bundle-test.sh "$t"; then echo "bundle-test passed a broken bundle"; exit 1; fi
+          mv "$t/share/luch/plasmoid/plasmoid/metadata.json" "$t/share/luch/plasmoid/" && rm "$t/share/licenses/ffmpeg/LICENSE.md"
+          if flatpak/tests/bundle-test.sh "$t"; then echo "bundle-test passed a broken bundle"; exit 1; fi
 
       # Root takes nothing from files the Deck user can change: these write /etc and /var/lib for real, so they run
       # in a throwaway container.
@@ -69,6 +89,12 @@ jobs:
 
       - name: Build
         run: flatpak/build.sh
+
+      # What people install: the bundle itself, installed, carries the widget, the licences and FFmpeg with NVENC.
+      - name: The installed bundle has the widget, the licences and NVENC
+        run: |
+          flatpak install --user --noninteractive --bundle flatpak/luch.flatpak
+          flatpak/tests/bundle-test.sh "$(flatpak info --user --show-location toxblh.luch.Luch)/files"
 
       - uses: actions/upload-artifact@v4
         with:

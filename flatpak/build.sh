@@ -27,6 +27,7 @@ rm -rf vendor
 cargo vendor --locked --manifest-path .luch-linux/Cargo.toml vendor >/dev/null
 
 flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build $APP.yml
+tests/bundle-test.sh build/files
 flatpak build-bundle repo luch.flatpak $APP
 sha256sum luch.flatpak >luch.flatpak.sha256
 cat luch.flatpak.sha256
