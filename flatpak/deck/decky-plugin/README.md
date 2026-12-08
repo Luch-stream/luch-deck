@@ -1,6 +1,6 @@
 # Decky Luch
 
-A [Decky Loader](https://decky.xyz) plugin for [Luch](https://altlinux.space/toxblh/luch-linux): mirror the Steam Deck's
+A [Decky Loader](https://decky.xyz) plugin for [Luch](https://altlinux.space/Luch/luch-linux): mirror the Steam Deck's
 screen to a TV or projector from the Quick Access menu. Pick a receiver, a mode and a size; start and stop; choose
 whether the Deck keeps playing sound.
 
