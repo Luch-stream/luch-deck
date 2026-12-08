@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The Decky backend
+        run: python3 -m unittest discover -s tests -v
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Build the plugin
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      # The Flatpak carries a copy of the built plugin (flatpak/deck/decky-plugin): it must be this build.
+      - name: The Flatpak's copy of the plugin is this one
+        run: |
+          cmp dist/index.js flatpak/deck/decky-plugin/dist/index.js
+          for f in main.py plugin.json package.json LICENSE; do cmp "$f" "flatpak/deck/decky-plugin/$f"; done
+
+      - name: Shell syntax
+        run: |
+          for f in flatpak/deck/install.sh flatpak/deck/luch-setup flatpak/deck/deckyheal/*.sh flatpak/build.sh \
+                   flatpak/deck/tests/deck-root-test.sh; do bash -n "$f"; done
+
+      # Root takes nothing from files the Deck user can change: these write /etc and /var/lib for real, so they run
+      # in a throwaway container.
+      - name: What root does on a Deck
+        run: docker run --rm -v "$PWD:/src:ro" debian:trixie bash /src/flatpak/deck/tests/deck-root-test.sh
+
+  flatpak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flatpak tools
+        run: |
+          sudo apt-get update
+          # elfutils: eu-strip for the strip step; librsvg2-common: flatpak-builder checks the SVG icon at export.
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils librsvg2-common git xz-utils
+          # Ubuntu 24.04 lets no unprivileged user namespace by default; flatpak-builder's bubblewrap needs one.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - uses: actions/cache@v4
+        with:
+          path: flatpak/.flatpak-builder
+          key: flatpak-builder-${{ hashFiles('flatpak/toxblh.luch.Luch.yml') }}
+          restore-keys: flatpak-builder-
+
+      - name: Build
+        run: flatpak/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luch-flatpak
+          path: |
+            flatpak/luch.flatpak
+            flatpak/luch.flatpak.sha256

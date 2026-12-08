@@ -3,7 +3,7 @@
 # root must never run, copy or trust a file the Deck user can change (the user's Flatpak, ~/homebrew, ~/.steam), and
 # never follow a link the user put there. Issue Luch-stream/luch-linux#26.
 #
-#     docker run --rm -v "$PWD:/src:ro" debian:trixie bash /src/packaging/flatpak/deck/tests/deck-root-test.sh
+#     docker run --rm -v "$PWD:/src:ro" debian:trixie bash /src/flatpak/deck/tests/deck-root-test.sh
 #
 # Network, Flatpak, systemd and Decky are stand-ins (fake curl, flatpak, flatpak-spawn, systemctl, busctl); the
 # release they serve is built from this checkout's deck/ folder, so the scripts under test are the ones it installs.
@@ -11,7 +11,7 @@
 set -u
 [ "$(id -u)" = 0 ] && [ -f /.dockerenv ] || { echo "deck-root-test: only as root in a throwaway container" >&2; exit 2; }
 SRC=${SRC:-/src}
-D=$SRC/packaging/flatpak/deck
+D=$SRC/flatpak/deck
 F=/fake
 APP=toxblh.luch.Luch
 GH=https://github.com/Luch-stream/luch-linux/releases/download/deck-latest
@@ -106,8 +106,10 @@ release() {
     printf '#!/bin/sh\necho %s\n' "$2" >$t/files/share/luch/helper/luch-kms; echo "lib $2" >$t/files/share/luch/helper/libavcodec.so.61
     chmod 755 $t/files/share/luch/helper/luch-kms
     cp $D/deckyheal/* $t/files/share/luch/deckyheal/
-    cp -R $D/plasmoid $t/files/share/luch/plasmoid; cp $D/Install-Luch.desktop $t/files/share/luch/
-    install -Dm644 $SRC/assets/luch.svg $t/files/share/icons/hicolor/scalable/apps/$APP.svg
+    # The KDE widget and the icon come from luch-linux: stand-ins (root takes neither).
+    mkdir -p $t/files/share/luch/plasmoid; echo '{}' >$t/files/share/luch/plasmoid/metadata.json
+    cp $D/Install-Luch.desktop $t/files/share/luch/
+    install -d $t/files/share/icons/hicolor/scalable/apps; echo '<svg/>' >$t/files/share/icons/hicolor/scalable/apps/$APP.svg
     printf '%s' "commit-$2" | sha256sum | cut -d' ' -f1 >$t/commit     # a commit is 64 hex digits
     tar -czf "$1/luch.flatpak" -C $t ./commit ./files
     (cd "$1" && sha256sum luch.flatpak >luch.flatpak.sha256)

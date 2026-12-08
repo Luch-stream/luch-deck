@@ -342,9 +342,9 @@ class Trusted(Base):
 
 class Packaged(unittest.TestCase):
     def test_the_flatpak_carries_this_backend(self):
-        packaged = HERE.parents[1] / "packaging/flatpak/deck/decky-plugin/main.py"
+        packaged = HERE.parent / "flatpak/deck/decky-plugin/main.py"
         self.assertEqual(packaged.read_text(), (HERE.parent / "main.py").read_text(),
-                         "copy decky/main.py to packaging/flatpak/deck/decky-plugin/")
+                         "copy main.py to flatpak/deck/decky-plugin/")
 
 
 if __name__ == "__main__":

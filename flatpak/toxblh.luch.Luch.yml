@@ -75,25 +75,33 @@ modules:
       # takes its two libraries along (the rest comes from the host).
       - install -Dm755 target/release/luch-kms /app/share/luch/helper/luch-kms
       - cp -L /app/lib/libavcodec.so.61 /app/lib/libavutil.so.59 /app/share/luch/helper/
-      # Steam Deck: the Decky plugin and the setup command.
-      - cp -a packaging/flatpak/deck/decky-plugin /app/share/luch/decky-plugin
-      - install -Dm755 packaging/flatpak/deck/luch-setup /app/bin/luch-setup
-      - mkdir -p /app/share/luch && cp -a packaging/flatpak/deck/plasmoid /app/share/luch/plasmoid
-      - install -Dm644 packaging/flatpak/deck/Install-Luch.desktop /app/share/luch/Install-Luch.desktop
-      - install -Dm755 packaging/flatpak/deck/deckyheal/luch-deckyheal.sh /app/share/luch/deckyheal/luch-deckyheal.sh
-      - install -Dm755 packaging/flatpak/deck/deckyheal/luch-decky-install.sh /app/share/luch/deckyheal/luch-decky-install.sh
-      - install -Dm755 packaging/flatpak/deck/deckyheal/luch-deck-root.sh /app/share/luch/deckyheal/luch-deck-root.sh
-      - install -Dm644 packaging/flatpak/deck/deckyheal/luch-deckyheal.service /app/share/luch/deckyheal/luch-deckyheal.service
-      - install -Dm644 packaging/flatpak/deck/deckyheal/luch-deckyheal.timer /app/share/luch/deckyheal/luch-deckyheal.timer
+      # Steam Deck: the Decky plugin and the setup command, from this repository (deck/, below).
+      - cp -a deck/flatpak/deck/decky-plugin /app/share/luch/decky-plugin
+      - install -Dm755 deck/flatpak/deck/luch-setup /app/bin/luch-setup
+      # The KDE widget belongs to luch-linux (its releases carry it for every Linux): taken from the pinned source.
+      - p=packaging/plasmoid; [ -d $p ] || p=packaging/flatpak/deck/plasmoid; mkdir -p /app/share/luch && cp -a $p /app/share/luch/plasmoid
+      - install -Dm644 deck/flatpak/deck/Install-Luch.desktop /app/share/luch/Install-Luch.desktop
+      - install -Dm755 deck/flatpak/deck/deckyheal/luch-deckyheal.sh /app/share/luch/deckyheal/luch-deckyheal.sh
+      - install -Dm755 deck/flatpak/deck/deckyheal/luch-decky-install.sh /app/share/luch/deckyheal/luch-decky-install.sh
+      - install -Dm755 deck/flatpak/deck/deckyheal/luch-deck-root.sh /app/share/luch/deckyheal/luch-deck-root.sh
+      - install -Dm644 deck/flatpak/deck/deckyheal/luch-deckyheal.service /app/share/luch/deckyheal/luch-deckyheal.service
+      - install -Dm644 deck/flatpak/deck/deckyheal/luch-deckyheal.timer /app/share/luch/deckyheal/luch-deckyheal.timer
       - install -Dm644 assets/luch.png /app/share/luch/luch.png
       - install -Dm644 assets/luch.svg /app/share/icons/hicolor/scalable/apps/toxblh.luch.Luch.svg
-      - install -Dm644 packaging/flatpak/deck/toxblh.luch.Luch.desktop /app/share/applications/toxblh.luch.Luch.desktop
-      - install -Dm644 packaging/flatpak/deck/toxblh.luch.Luch.Setup.desktop /app/share/applications/toxblh.luch.Luch.Setup.desktop
+      - install -Dm644 deck/flatpak/deck/toxblh.luch.Luch.desktop /app/share/applications/toxblh.luch.Luch.desktop
+      - install -Dm644 deck/flatpak/deck/toxblh.luch.Luch.Setup.desktop /app/share/applications/toxblh.luch.Luch.Setup.desktop
     sources:
+      # luchd, luchctl and luch-kms: luch-linux at a pinned commit (add `tag:` next to it when the commit is a release). Moving
+      # the pin: change the commit, then build.sh vendors its crates.
+      - type: git
+        url: https://github.com/Luch-stream/luch-linux.git
+        commit: df24a132304f69eda05b6a356bb7a4999d58373b
+      # This repository (the Deck's scripts and the built Decky plugin).
       - type: dir
-        path: ../..
-        skip: [target, .git, packaging/flatpak/vendor, packaging/flatpak/.flatpak-builder]
-      # Crates for the offline build: `cargo vendor` at the repo root, see README.md in this directory.
+        path: ..
+        dest: deck
+        skip: [.git, node_modules, dist, flatpak/vendor, flatpak/.flatpak-builder, flatpak/.luch-linux, flatpak/build, flatpak/repo, flatpak/luch.flatpak, flatpak/luch.flatpak.sha256]
+      # Crates for the offline build: build.sh runs `cargo vendor` on the pinned luch-linux.
       - type: dir
         path: vendor
         dest: vendor

@@ -1,2 +1,7 @@
 vendor/
 .flatpak-builder/
+.luch-linux/
+build/
+repo/
+luch.flatpak
+luch.flatpak.sha256

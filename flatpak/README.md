@@ -1,23 +1,24 @@
 # Luch Flatpak and the Steam Deck setup
 
-`toxblh.luch.Luch.yml` builds `luchd`, `luchctl` and `luch-kms` with a minimal FFmpeg (VA-API encoders only).
+`toxblh.luch.Luch.yml` builds `luchd`, `luchctl` and `luch-kms` from [luch-linux](https://github.com/Luch-stream/luch-linux)
+at the commit it pins, with a minimal FFmpeg (VA-API encoders only).
 Besides the daemon it carries what a Steam Deck needs, so one file is the whole install:
 
 - `deck/luch-setup`: puts the Decky Loader plugin (and Decky Loader itself, if it is missing, after a
   confirmation) and a user service for `luchd` on the host. What needs root runs through `pkexec`.
   `luch-setup --list` / `--dry-run` / `--remove`.
-- `deck/decky-plugin`: the built plugin from `../../decky` (`pnpm build`, copy `dist/index.js`).
+- `deck/decky-plugin`: the built plugin from the repository root (`pnpm build`, copy `dist/index.js` and `main.py`;
+  CI fails when the copy differs from the build).
+- the KDE widget for the system tray: luch-linux's (`packaging/plasmoid`, `packaging/flatpak/deck/plasmoid` before it
+  moved), from the pinned source.
 - the fast-mode helper (`luch-kms` and the two FFmpeg libraries it needs) under `/app/share/luch/helper`:
   Decky starts root's copy of it (`/var/lib/luch/helper`, below) as root, `luchd` in the sandbox talks to it through
   `$XDG_RUNTIME_DIR/luch/kms.sock`.
 - `deck/deckyheal/luch-deck-root.sh`: the root side (below).
 
-Build (crates are vendored offline):
-
-    cargo vendor --locked packaging/flatpak/vendor      # at the repo root
-    cd packaging/flatpak
-    flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build toxblh.luch.Luch.yml
-    flatpak build-bundle repo luch.flatpak toxblh.luch.Luch
+Build: `flatpak/build.sh`. It fetches the pinned luch-linux commit, vendors its crates (`cargo vendor`, the build
+itself is offline), runs `flatpak-builder` and writes `luch.flatpak` and `luch.flatpak.sha256` into this folder.
+Moving the pin: change `commit:` in the manifest (a luch-linux commit on `main`, its release tag when there is one).
 
 ## Steam Deck: how a user installs it
 
@@ -27,7 +28,7 @@ Build (crates are vendored offline):
 3. `luch-setup` asks for the password once and installs (a window with the progress): Decky Loader (installed or updated, from ALS,
    then GitHub), the Luch plugin, `luch-deckyheal` (a root timer that puts the plugin back and restarts or reinstalls Decky Loader if a
    SteamOS update broke them, and takes a new release when the Flatpak was updated), the Luch widget for the system tray
-   (`deck/plasmoid`), and `luchd` as a service of the session.
+   (luch-linux's `packaging/plasmoid`), and `luchd` as a service of the session.
 4. Open the widget in the tray (Desktop Mode) or the Decky tab in Game Mode.
 
 `luch-setup --remove` takes it all away. Release files (`luch.flatpak`, `luch.flatpak.sha256`, `install.sh`) are published
@@ -90,10 +91,12 @@ program that asks for the password is: a program that can change it could also j
 ## Releasing deck-latest
 
 No CI publishes the Deck release: it is uploaded by hand, to GitHub (`Luch-stream/luch-linux`, release `deck-latest`)
-and to ALS (`altlinux.space/Luch/luch-linux`, release `deck-latest`). Every Deck asks for `luch.flatpak.sha256` first
+and to ALS (`altlinux.space/Luch/luch-linux`, release `deck-latest`). They stay in luch-linux, not in this repository:
+every Deck already set up (install.sh, luch-setup, the self-heal timer, the Decky plugin) asks those two URLs, and keeps
+asking them until it runs a release that knows another place (see the README at the root). Every Deck asks for `luch.flatpak.sha256` first
 and takes only a `luch.flatpak` with that SHA-256, so the order matters:
 
-1. build `luch.flatpak` from the commit to release; `sha256sum luch.flatpak > luch.flatpak.sha256`;
+1. build `luch.flatpak` from the commit to release (`flatpak/build.sh`, which also writes `luch.flatpak.sha256`);
 2. GitHub: upload `luch.flatpak`, then `luch.flatpak.sha256` (`gh release upload deck-latest luch.flatpak --clobber`,
    then the same for `luch.flatpak.sha256`);
 3. ALS, right after: `luch.flatpak`, then `luch.flatpak.sha256`. Until ALS has both, a Deck that cannot reach GitHub
@@ -104,5 +107,6 @@ and takes only a `luch.flatpak` with that SHA-256, so the order matters:
 Going back to an earlier release needs a new build of it (a new SHA-256): a Deck never installs again a luch.flatpak
 it installed before and replaced since.
 
-Tests: `packaging/flatpak/deck/tests/deck-root-test.sh` (root, in a throwaway container) and
-`python3 -m unittest discover -s decky/tests`.
+Tests: `flatpak/deck/tests/deck-root-test.sh` (root, in a throwaway container:
+`docker run --rm -v "$PWD:/src:ro" debian:trixie bash /src/flatpak/deck/tests/deck-root-test.sh`) and
+`python3 -m unittest discover -s tests`, both at the repository root; CI runs them.
