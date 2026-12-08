@@ -43,7 +43,9 @@ build-options:
 modules:
   # FFmpeg's headers for NVIDIA's encoder API (MIT, headers only): NVENC is loaded from NVIDIA's driver when it opens,
   # in a Flatpak from the org.freedesktop.Platform.GL.nvidia extension matching the host's driver. Needs driver 520.56+.
-  # The headers go at the end of the build; their notice stays (FFmpeg carries code from them).
+  # The headers are only for building FFmpeg and are removed at cleanup; their notice stays (FFmpeg carries code
+  # from them). luchd at the pinned commit has no NVENC code yet: until the pin moves past luch-linux's nvidia-hard,
+  # NVENC is in FFmpeg only.
   - name: nv-codec-headers
     buildsystem: simple
     build-commands:

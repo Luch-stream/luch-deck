@@ -43,7 +43,7 @@ jobs:
                    flatpak/deck/tests/deck-root-test.sh flatpak/tests/bundle-test.sh; do bash -n "$f"; done
 
       # The check of the built Flatpak's contents fails when something is missing (the Flatpak job runs it for real).
-      - name: The bundle check catches a missing widget or licence
+      - name: The bundle check catches a missing widget, licence or encoder
         run: |
           t=$(mktemp -d)
           mkdir -p "$t/share/luch/plasmoid/contents/ui" "$t/share/licenses/toxblh.luch.Luch" "$t/share/licenses/ffmpeg" \
@@ -54,13 +54,27 @@ jobs:
           echo 'LGPL' >"$t/share/licenses/ffmpeg/LICENSE.md"
           echo 'GNU LESSER GENERAL PUBLIC LICENSE' >"$t/share/licenses/ffmpeg/COPYING.LGPLv2.1"
           echo 'Permission is hereby granted' >"$t/share/licenses/nv-codec-headers/LICENSE"
-          printf 'h264_nvenc\0hevc_nvenc\0av1_nvenc\0h264_vaapi\0' >"$t/lib/libavcodec.so.61"
+          conf='--prefix=/app --disable-everything --enable-nvenc --enable-encoder=h264_nvenc --enable-encoder=hevc_nvenc'
+          lib() { printf '%s\0' "$conf" "$@" >"$t/lib/libavcodec.so.61"; }
+          lib h264_nvenc hevc_nvenc av1_nvenc av1_vaapi
           flatpak/tests/bundle-test.sh "$t"
+          # Each broken bundle must fail with its own message.
+          broken() {
+            if flatpak/tests/bundle-test.sh "$t" 2>"$t/err"; then echo "bundle-test passed a bundle with $1"; exit 1; fi
+            grep -qF -- "$1" "$t/err" || { echo "bundle-test did not say '$1':"; cat "$t/err"; exit 1; }
+          }
           # The widget copied into a folder of its own (plasmoid/plasmoid/metadata.json) is not the widget.
           mkdir "$t/share/luch/plasmoid/plasmoid" && mv "$t/share/luch/plasmoid/metadata.json" "$t/share/luch/plasmoid/plasmoid/"
-          if flatpak/tests/bundle-test.sh "$t"; then echo "bundle-test passed a broken bundle"; exit 1; fi
-          mv "$t/share/luch/plasmoid/plasmoid/metadata.json" "$t/share/luch/plasmoid/" && rm "$t/share/licenses/ffmpeg/LICENSE.md"
-          if flatpak/tests/bundle-test.sh "$t"; then echo "bundle-test passed a broken bundle"; exit 1; fi
+          broken 'missing /app/share/luch/plasmoid/metadata.json'
+          mv "$t/share/luch/plasmoid/plasmoid/metadata.json" "$t/share/luch/plasmoid/"
+          mv "$t/share/licenses/ffmpeg/LICENSE.md" "$t/LICENSE.md"
+          broken 'missing /app/share/licenses/ffmpeg/LICENSE.md'
+          mv "$t/LICENSE.md" "$t/share/licenses/ffmpeg/"
+          # av1_nvenc named only in the configure line: configure dropped it.
+          lib h264_nvenc hevc_nvenc av1_vaapi
+          broken 'missing encoder av1_nvenc'
+          conf="$conf --enable-gpl"; lib h264_nvenc hevc_nvenc av1_nvenc av1_vaapi
+          broken 'FFmpeg built with --enable-gpl'
 
       # Root takes nothing from files the Deck user can change: these write /etc and /var/lib for real, so they run
       # in a throwaway container.

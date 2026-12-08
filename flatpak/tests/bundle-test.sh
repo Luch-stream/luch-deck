@@ -21,7 +21,21 @@ says share/licenses/ffmpeg/LICENSE.md 'LGPL'
 says share/licenses/ffmpeg/COPYING.LGPLv2.1 'GNU LESSER GENERAL PUBLIC LICENSE'
 says share/licenses/nv-codec-headers/LICENSE 'Permission is hereby granted'
 
-for e in h264_nvenc hevc_nvenc av1_nvenc h264_vaapi; do says lib/libavcodec.so.61 "$e"; done
+# Encoders by their whole names (NUL-terminated in the library): FFmpeg's configure line, also in the library, names
+# them too, and configure drops an encoder whose test fails without a word. av1_vaapi, not h264_vaapi: that is also a
+# decoder's hwaccel.
+if has lib/libavcodec.so.61; then
+    names=$(tr '\0' '\n' <"$files/lib/libavcodec.so.61")
+    for e in h264_nvenc hevc_nvenc av1_nvenc av1_vaapi; do
+        grep -qx -- "$e" <<<"$names" || no "missing encoder $e in /app/lib/libavcodec.so.61"
+    done
+    # LGPL 2.1 as the licences say: neither GPL nor nonfree parts built in.
+    conf=$(grep -m1 -- '--disable-everything' <<<"$names")
+    [ -n "$conf" ] || no "no configure line in /app/lib/libavcodec.so.61"
+    for o in --enable-gpl --enable-nonfree; do
+        grep -q -- "$o" <<<"$conf" && no "FFmpeg built with $o: not LGPL 2.1"
+    done
+fi
 
 [ $fail = 0 ] && echo "bundle-test: ok"
 exit $fail
