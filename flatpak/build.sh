@@ -8,7 +8,7 @@
 set -eu
 cd "$(dirname "$0")"
 APP=toxblh.luch.Luch
-commit=$(sed -n 's/^ *commit: *\([0-9a-f]\{40\}\) *$/\1/p' $APP.yml | head -1)
+commit=$(awk '/url: https:\/\/github.com\/Luch-stream\/luch-linux.git/ { ll = 1; next } ll && $1 == "commit:" { print $2; exit }' $APP.yml)
 [ -n "$commit" ] || { echo "build.sh: no luch-linux commit in $APP.yml" >&2; exit 1; }
 
 # The Decky plugin the Flatpak carries must be this checkout's (CI checks the same).
