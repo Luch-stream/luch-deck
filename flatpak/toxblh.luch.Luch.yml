@@ -44,8 +44,7 @@ modules:
   # FFmpeg's headers for NVIDIA's encoder API (MIT, headers only): NVENC is loaded from NVIDIA's driver when it opens,
   # in a Flatpak from the org.freedesktop.Platform.GL.nvidia extension matching the host's driver. Needs driver 520.56+.
   # The headers are only for building FFmpeg and are removed at cleanup; their notice stays (FFmpeg carries code
-  # from them). luchd at the pinned commit has no NVENC code yet: until the pin moves past luch-linux's nvidia-hard,
-  # NVENC is in FFmpeg only.
+  # from them). luchd and luch-kms at the pinned commit encode with NVENC on NVIDIA cards (luch-linux's nvidia-hard).
   - name: nv-codec-headers
     buildsystem: simple
     build-commands:
@@ -125,7 +124,7 @@ modules:
       # the pin: change the commit, then build.sh vendors its crates.
       - type: git
         url: https://github.com/Luch-stream/luch-linux.git
-        commit: df24a132304f69eda05b6a356bb7a4999d58373b
+        commit: 5a6ccfa9194002673f483f68030f82c075bfbdf3
       # This repository (the Deck's scripts and the built Decky plugin).
       - type: dir
         path: ..

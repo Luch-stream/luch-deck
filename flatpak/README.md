@@ -2,8 +2,8 @@
 
 `toxblh.luch.Luch.yml` builds `luchd`, `luchctl` and `luch-kms` from [luch-linux](https://github.com/Luch-stream/luch-linux)
 at the commit it pins, with a minimal FFmpeg (VA-API and NVENC encoders; NVENC itself comes from NVIDIA's driver, in a
-Flatpak through the `org.freedesktop.Platform.GL.nvidia` extension). The pinned luchd does not use NVENC yet: that
-needs a pin at a luch-linux commit with its NVENC encoder (nvidia-hard). Licence texts are under `/app/share/licenses`;
+Flatpak through the `org.freedesktop.Platform.GL.nvidia` extension); the pinned luchd and luch-kms use NVENC on
+NVIDIA cards (luch-linux's nvidia-hard). Licence texts are under `/app/share/licenses`;
 `tests/bundle-test.sh` checks the built Flatpak (CI runs it on the installed bundle).
 Besides the daemon it carries what a Steam Deck needs, so one file is the whole install:
 
