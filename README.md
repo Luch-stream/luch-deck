@@ -1,58 +1,97 @@
-# Luch for the Steam Deck
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Luch-stream/luch-linux/main/assets/luch.png" width="128" height="128" alt="Luch">
+</p>
 
-The Steam Deck part of [Luch](https://github.com/Luch-stream/luch-linux): mirror the Deck's screen to a TV or
-projector from Game Mode or the desktop.
+<h1 align="center">Luch for Steam Deck</h1>
 
-- the repository root is the [Decky Loader](https://decky.xyz) plugin (Quick Access menu → Luch): pick a receiver, a
-  mode and a size; start and stop; choose whether the Deck keeps playing sound;
-- [`flatpak/`](flatpak/README.md): the Luch Flatpak (`toxblh.luch.Luch`), the **Install Luch** shortcut and its
-  `install.sh`, `luch-setup`, and what runs as root on a Deck (`deck/deckyheal`): how it is built, what root trusts and
-  how a release is published.
+<p align="center"><b>Project anything, anywhere.</b></p>
 
-`luchd`, `luchctl` and `luch-kms` are luch-linux's: the Flatpak builds them from luch-linux at the commit its manifest
-pins. The KDE tray widget the setup installs is luch-linux's too.
+<p align="center">Your Steam Deck on a TV, a projector or a phone, from Game Mode or the desktop, with game-streaming latency.</p>
 
-## The plugin
+<p align="center">
+  <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/package-json/v/Luch-stream/luch-deck?style=flat-square&label=release&color=FF9F43" alt="Version"></a>
+  <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/downloads/Luch-stream/luch-linux/deck-latest/total?style=flat-square&label=downloads" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/Luch-stream/luch-deck/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Luch-stream/luch-deck/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+</p>
 
-It talks to the `luchd` daemon over the session bus (`dev.luch.Luch1`) with `busctl`, so `luchd` has to run: the Luch
-Flatpak (`toxblh.luch.Luch`) or a native install.
+<p align="center">
+  <a href="https://github.com/Luch-stream/luch-android"><img src="https://img.shields.io/badge/Android-555?style=flat-square&logo=android&logoColor=white" alt="Android"></a>
+  <a href="https://github.com/Luch-stream/luch-win"><img src="https://img.shields.io/badge/Windows-555?style=flat-square&logo=windows&logoColor=white" alt="Windows"></a>
+  <a href="https://github.com/Luch-stream/luch-mac"><img src="https://img.shields.io/badge/macOS-555?style=flat-square&logo=apple&logoColor=white" alt="macOS"></a>
+  <a href="https://github.com/Luch-stream/luch-linux"><img src="https://img.shields.io/badge/Linux-555?style=flat-square&logo=linux&logoColor=white" alt="Linux"></a>
+  <img src="https://img.shields.io/badge/Steam%20Deck-FF9F43?style=flat-square&logo=steamdeck&logoColor=white" alt="Steam Deck (you are here)">
+  <a href="https://github.com/Luch-stream/luch-obs"><img src="https://img.shields.io/badge/OBS-555?style=flat-square&logo=obsstudio&logoColor=white" alt="OBS"></a>
+  <a href="https://chromewebstore.google.com/detail/luch-%E2%80%94-send-videos-to-a-t/ekjbcgaelnobmdedabnbedpflgphhdfk"><img src="https://img.shields.io/badge/Browser%20extension-555?style=flat-square&logo=googlechrome&logoColor=white" alt="Browser extension"></a>
+  <a href="https://luch-stream.github.io/"><img src="https://img.shields.io/badge/Docs-555?style=flat-square&logo=readthedocs&logoColor=white" alt="Docs"></a>
+</p>
 
-Build: `pnpm install && pnpm build`, then copy the folder to `~/homebrew/plugins/Luch`. The Flatpak carries a copy
-of the built plugin in `flatpak/deck/decky-plugin` (`main.py`, `dist/index.js`): change `main.py` or `src/` and copy
-both there (CI fails otherwise).
+## Download
 
-`luchd` with `MirrorSized`, `Sources` and `LocalAudio` (D-Bus, luch-linux `docs/dbus.md`) gives the full panel; an
-older `luchd` works with a fixed 1080p and the modes it has. The fast mode on a sandboxed `luchd` (Flatpak) needs the
-helper this plugin starts (`luch-kms --serve`): root's copy in `/var/lib/luch/helper`, which this plugin (or
-`luch-setup`) fetches from the release, checked against its SHA-256. It never starts or copies a file from the user's
-Flatpak ([flatpak/README.md](flatpak/README.md), *What runs as root*).
+<p align="center">
+  <a href="https://github.com/Luch-stream/luch-linux/releases/download/deck-latest/Install-Luch.desktop"><img src="https://img.shields.io/badge/Install%20Luch-shortcut-FF9F43?style=for-the-badge&logo=steamdeck&logoColor=white" alt="Download the Install Luch shortcut"></a>
+  <a href="https://github.com/Luch-stream/luch-linux/releases/download/deck-latest/luch.flatpak"><img src="https://img.shields.io/badge/Flatpak-luch.flatpak-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white" alt="Download luch.flatpak"></a>
+</p>
 
-## Tests
+On the Deck, in Desktop Mode, open Konsole and paste:
 
-    python3 -m unittest discover -s tests
-    docker run --rm -v "$PWD:/src:ro" debian:trixie bash /src/flatpak/deck/tests/deck-root-test.sh
+```sh
+curl -fsSL https://github.com/Luch-stream/luch-linux/releases/download/deck-latest/install.sh | bash
+```
 
-CI (`.github/workflows/ci.yml`) runs both, builds the plugin and checks the Flatpak's copy of it, and builds the
-Flatpak.
+Or download **Install Luch** above and double-click it: it runs the same script.
 
-## Where releases live (compatibility)
+It installs the Luch Flatpak, then asks for your password once and adds the Decky Loader plugin (and Decky Loader
+itself if you have none) and a Luch widget in the tray. No password yet? Type `passwd` in Konsole first.
+After that, Luch keeps itself in place: a SteamOS update that takes the plugin away gets it put back.
 
-The `deck-latest` release (`luch.flatpak`, `luch.flatpak.sha256`, `install.sh`, `Install-Luch.desktop`) is still
-published in **luch-linux**, on GitHub (`Luch-stream/luch-linux`) and ALS (`altlinux.space/Luch/luch-linux`), not
-here. Every Deck already set up asks those URLs: `install.sh` and the shortcut, `luch-setup`, root's
-`luch-deck-root.sh` and `luch-deckyheal.sh`, and the Decky plugin's `main.py` all have them written in. A Deck moves
-to another place only by installing a release whose scripts and plugin name it, and it can only get that release from
-the old place. So:
+## What it can do
 
-1. keep publishing `deck-latest` in luch-linux (both GitHub and ALS) as `flatpak/README.md` says;
-2. to move, first ship a release whose scripts and plugin ask this repository's releases first and luch-linux's after,
-   and publish it (and the ones after it) in both places;
-3. stop publishing in luch-linux only when the Decks that still ask only luch-linux no longer matter. A Deck does not
-   move by itself: its Flatpak is a bundle with no remote, and the self-heal timer only follows the user's Flatpak (it
-   takes a new release when that changed). A Deck moves when its user installs again (the **Install Luch** shortcut,
-   `install.sh`, or the panel's install button), and the shortcuts already downloaded point at luch-linux for good.
+<p align="center">
+  <img src="docs/img/deck-decky.webp" width="440" alt="Luch in the Decky menu in Game Mode">
+  <img src="docs/img/deck-widget.webp" width="360" alt="The Luch widget in the Desktop Mode tray">
+</p>
 
-Until step 2 ships, this repository has no releases of its own.
+**🎮 Made for the Deck**
+- In Game Mode: `···` → Decky → Luch. Pick a device and a mode, press to start, press to stop.
+- In Desktop Mode: the Luch widget in the system tray.
+- 🩹 Survives SteamOS updates: the plugin and Decky Loader are put back by themselves.
+
+**📤 Send from**
+- The whole Deck screen: fast mirror, or a 16:9 mirror.
+- Picking a screen, one window or a second screen, when your `luchd` offers them.
+
+**📺 Show on**
+- Any Luch receiver: Android TV and Google TV, projectors, phones, a Mac, Windows, Linux, OBS.
+- Two at once: show to a second device without stopping the first.
+- No receiver yet? The panel shows a QR code that opens the Android app's page.
+
+**⚡ Fast**
+- Game-streaming latency, not screen-casting latency.
+- Hardware encoding on the Deck's GPU.
+
+**🎛 Control**
+- Size and codec per device: Auto, HEVC or H.264.
+- 🔊 The sound goes to the TV. Keep it on the Deck too, or let the Deck stay silent.
+- 🌙 Dim the Deck's screen while showing. Steam or `···` brings it back.
+
+**🔐 Private**
+- The first show to a TV asks for the six-digit code it shows. After that, nothing to type.
+- Picture and sound go straight over your home network.
+- Root on the Deck never trusts a file your user can change: it downloads the release itself and checks its SHA-256.
+
+## Documentation
+
+- [How the Flatpak and the Deck setup work](flatpak/README.md): what is installed, what runs as root, how a release is published
+- [The plugin's code, building and tests](docs/development.md)
+- [Where releases live](docs/releases.md)
+- [The Luch docs portal](https://luch-stream.github.io/): installing, using Luch, building on it
+
+## Contributing
+
+Bugs and ideas: [issues](https://github.com/Luch-stream/luch-deck/issues). Thanks to everyone who helped:
+
+<a href="https://github.com/Luch-stream/luch-deck/graphs/contributors"><img src="https://contrib.rocks/image?repo=Luch-stream/luch-deck" alt="Contributors"></a>
 
 ## License
 

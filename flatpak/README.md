@@ -114,7 +114,7 @@ program that asks for the password is: a program that can change it could also j
 No CI publishes the Deck release: it is uploaded by hand, to GitHub (`Luch-stream/luch-linux`, release `deck-latest`)
 and to ALS (`altlinux.space/Luch/luch-linux`, release `deck-latest`). They stay in luch-linux, not in this repository:
 every Deck already set up (install.sh, luch-setup, the self-heal timer, the Decky plugin) asks those two URLs, and keeps
-asking them until it runs a release that knows another place (see the README at the root). Every Deck asks for `luch.flatpak.sha256` first
+asking them until it runs a release that knows another place (see [docs/releases.md](../docs/releases.md)). Every Deck asks for `luch.flatpak.sha256` first
 and takes only a `luch.flatpak` with that SHA-256, so the order matters:
 
 1. build `luch.flatpak` from the commit to release (`flatpak/build.sh`, which also writes `luch.flatpak.sha256`);
