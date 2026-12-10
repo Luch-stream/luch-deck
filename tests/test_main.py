@@ -221,9 +221,25 @@ class RootUnpacksOnlyTheCheckedRelease(Base):
 
     def install(self, path, sha):
         ok = mock.Mock(returncode=0, stdout="0" * 64, stderr="")
-        with mock.patch.object(main.subprocess, "run", return_value=ok) as run:
+        with mock.patch.object(main.subprocess, "run", return_value=ok) as run, \
+                mock.patch.object(main, "_writes_manifest", return_value=True):
             main._install_root(str(path), sha)
         return run
+
+    def test_a_release_that_writes_no_manifest_is_not_installed(self):
+        path, sha = self.bundle()
+        ok = mock.Mock(returncode=0, stdout="0" * 64, stderr="")
+        with mock.patch.object(main.subprocess, "run", return_value=ok) as run, self.assertRaises(RuntimeError):
+            main._install_root(str(path), sha)
+        self.assertFalse(any("install" in c.args[0][2:] for c in run.call_args_list if c.args[0][0] == "bash"))
+
+    def test_writes_manifest(self):
+        new, old = self.dir / "new.sh", self.dir / "old.sh"
+        new.write_text("x\nverify_store() {\n")
+        old.write_text("x\n# verify_store() is not here\n")
+        self.assertTrue(main._writes_manifest(str(new)))
+        self.assertFalse(main._writes_manifest(str(old)))
+        self.assertFalse(main._writes_manifest(str(self.dir / "missing.sh")))
 
     def test_the_checked_file_is_unpacked(self):
         path, sha = self.bundle()

@@ -558,14 +558,14 @@ spec = importlib.util.spec_from_file_location("m", "/var/lib/luch/plugin/main.py
 spec.loader.exec_module(m); sys.exit(0 if m._helper_ok() else 1)
 PY
 reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
-check "the helper root installed passes the plugin's check" python3 -I /tmp/helper_ok.py
+check "the helper root installed passes the plugin's check" python3 -I -B /tmp/helper_ok.py
 echo changed >/var/lib/luch/helper/libavcodec.so.61
-check "a changed library does not" sh -c '! python3 -I /tmp/helper_ok.py'
+check "a changed library does not" sh -c '! python3 -I -B /tmp/helper_ok.py'
 
 echo "root's copy: a store from before manifests"
 reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
 rm -f /var/lib/luch/manifest
-check "the plugin does not start its helper" sh -c '! python3 -I /tmp/helper_ok.py'
+check "the plugin does not start its helper" sh -c '! python3 -I -B /tmp/helper_ok.py'
 heal
 check "the heal takes the release again and records a manifest" verify
 : >$F/curl.log; : >$F/systemctl.log; heal

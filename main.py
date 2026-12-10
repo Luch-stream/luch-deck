@@ -255,6 +255,16 @@ def _root_only(path):
         cur = os.path.dirname(cur)
 
 
+def _writes_manifest(script):
+    """Whether a release's luch-deck-root.sh records root's copy in a manifest (one made before that would leave a
+    copy the helper's check refuses)."""
+    try:
+        with open(script, "rb") as f:
+            return re.search(rb"(?m)^verify_store\(\)", f.read(1 << 20)) is not None
+    except OSError:
+        return False
+
+
 def _install_root(bundle, sha):
     """The helper (and, through luch-deck-root.sh, the plugin and the self-heal scripts) from a luch.flatpak root
     downloaded and checked: unpacked into a Flatpak installation of root's own, in a folder only root can open. The
@@ -275,6 +285,8 @@ def _install_root(bundle, sha):
         commit = subprocess.run(["flatpak", "info", "--user", "-c", APP_ID], env=env, capture_output=True, text=True,
                                 timeout=60).stdout.strip()
         share = os.path.join(work, "fp/app", APP_ID, "current/active/files/share/luch")
+        if not _writes_manifest(os.path.join(share, "deckyheal/luch-deck-root.sh")):
+            raise RuntimeError(f"the release {commit} writes no manifest of root's copy: not installed")
         r = subprocess.run(["bash", os.path.join(share, "deckyheal/luch-deck-root.sh"), "install", share, sha, commit],
                            env=_sys_env(), capture_output=True, text=True, timeout=300)
         if r.returncode != 0:
