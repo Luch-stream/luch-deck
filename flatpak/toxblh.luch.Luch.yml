@@ -124,7 +124,7 @@ modules:
       # the pin: change the commit, then build.sh vendors its crates.
       - type: git
         url: https://github.com/Luch-stream/luch-linux.git
-        commit: d6a6145d923ba04cd228aff2223c81f201f89ee8
+        commit: a5c7829120aa006bad3d24af755dab07ea9a18bb
       # This repository (the Deck's scripts and the built Decky plugin).
       - type: dir
         path: ..
