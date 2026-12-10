@@ -15,8 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: The Decky backend
-        run: python3 -m unittest discover -s tests -v
+      # assets/icons are luch-linux's (assets/transports) at the commit icons.copies names.
+      - name: Icons are luch-linux's
+        run: |
+          python3 check-icons.py
+          rev=$(awk '/^source /{print $3}' icons.copies)
+          git init -q /tmp/linux && git -C /tmp/linux fetch -q --depth 1 https://github.com/Luch-stream/luch-linux.git "$rev"
+          git -C /tmp/linux checkout -q FETCH_HEAD
+          python3 check-icons.py --against /tmp/linux/assets/transports
 
       - uses: pnpm/action-setup@v4
         with:
@@ -25,6 +31,10 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+
+      # After Node 22: the icons' rules run under node --experimental-strip-types.
+      - name: The Decky backend, the plugin's icons
+        run: python3 -m unittest discover -s tests -v
 
       - name: Build the plugin
         run: |

@@ -1,0 +1,11 @@
+# Luch's icons in the Decky plugin: copies of luch-linux assets/transports (its sync.py writes this list; check-icons.py checks it).
+source luch-linux 2b06309b99f24e437ae75f53af22fbd8d7ef7731
+019d95c05df3165dd9aae595d9570ace94a119d466fd59fd3c854d0ad348a313 symbolic/tray-idle-symbolic.svg assets/icons/tray-idle-symbolic.svg
+298bf2cfeb29f2b98e1feaa4f464776610d9d919cca46c936fed80b92bc13a49 symbolic/state-showing-symbolic.svg assets/icons/state-showing-symbolic.svg
+2d84226b00754d05ba4c8a7e94adbfa93c25b19457649e40be65eeb6929a06fb symbolic/kind-tv-symbolic.svg assets/icons/kind-tv-symbolic.svg
+0b609835433cc35b5200aa276672f95c33252090ecb08f3bf8ece04fb7374585 symbolic/kind-projector-symbolic.svg assets/icons/kind-projector-symbolic.svg
+2549da51c19bbf27ef1611ea73cc92d0d73bb2f61d10985f68a709fa6bfb01c7 symbolic/kind-speaker-symbolic.svg assets/icons/kind-speaker-symbolic.svg
+e0b435def839a96dd087cc345eabedd6c38995282453a7bccdc84d6fad93c4fc symbolic/kind-group-symbolic.svg assets/icons/kind-group-symbolic.svg
+9c01d059ec5a9c5dd8835ff2418228ff0063f91791692e2c11124eafc0c10639 symbolic/kind-computer-symbolic.svg assets/icons/kind-computer-symbolic.svg
+ccc34af1d21801b7f37343ea92a6acd69a2c94db065a72d5abcf2384cd20cb6e symbolic/kind-phone-symbolic.svg assets/icons/kind-phone-symbolic.svg
+57c7186847d5314341d6922b5657ad8d67457a94dbfb46d18e7de2404a9889af symbolic/kind-console-symbolic.svg assets/icons/kind-console-symbolic.svg

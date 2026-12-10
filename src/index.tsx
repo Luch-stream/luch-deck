@@ -15,16 +15,20 @@ import {
 } from "@decky/ui";
 import { callable, definePlugin, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
+import { rowIcon } from "./icons";
+import { ICON_PATHS } from "./iconPaths";
 
-// The Luch mark as an outline, the same as the one in the Plasma panel widget (luch-outline.svg), in the colour of the text.
-const LuchIcon = () => (
-  <svg width="1em" height="1em" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3.5" y="2.5" width="15" height="9" rx="1.5" />
-    <path d="M7.5 14.5 L5.5 12.5 M14.5 14.5 L16.5 12.5" />
-    <rect x="7.5" y="14.5" width="7" height="4" rx="1" />
-    <path d="M6 20.5 H16" />
+// Luch's icons in the colour of the text (src/icons.ts): the Quick Access tab shows Luch's tray mark, as every
+// platform's tray and menu bar.
+const Icon = ({ id, size = "1em" }: { id: string; size?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}>
+    {(ICON_PATHS[id] ?? []).map(([d, a], i) => (
+      <path key={i} d={d} fillOpacity={a < 1 ? a : undefined} />
+    ))}
   </svg>
 );
+
+const LuchIcon = () => <Icon id="tray-idle" />;
 
 type Receiver = {
   id: string;
@@ -238,9 +242,9 @@ function Content() {
                     );
                   }}
                 >
-                  <div style={{ fontWeight: 600 }}>
-                    {r.mirroring ? "■ " : "▶ "}
-                    {r.name}
+                  <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                    <Icon id={rowIcon({ name: r.name, model: r.model, showing: r.mirroring })} size="16px" />
+                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
                   </div>
                   <div style={{ fontSize: "12px", opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
                     {r.mirroring ? t("mirroring") : `${srcTitle(r.source)} · ${short(r.size)}`}
