@@ -9,9 +9,9 @@
 <p align="center">Your Steam Deck on a TV, a projector or a phone, from Game Mode or the desktop, with game-streaming latency.</p>
 
 <p align="center">
-  <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/package-json/v/Luch-stream/luch-deck?style=flat-square&label=release&color=FF9F43" alt="Version"></a>
+  <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/package-json/v/Luch-stream/luch-deck?style=flat-square&label=version&color=FF9F43" alt="Version"></a>
   <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/downloads/Luch-stream/luch-linux/deck-latest/total?style=flat-square&label=downloads" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/Luch-stream/luch-deck/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="https://github.com/Luch-stream/luch-deck/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Luch-stream/luch-deck/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
 </p>
 
@@ -59,7 +59,7 @@ After that, Luch keeps itself in place: a SteamOS update that takes the plugin a
 
 **📤 Send from**
 - The whole Deck screen: fast mirror, or a 16:9 mirror.
-- Picking a screen, one window or a second screen, when your `luchd` offers them.
+- In Desktop Mode, also a single screen, one window or a second screen.
 
 **📺 Show on**
 - Any Luch receiver: Android TV and Google TV, projectors, phones, a Mac, Windows, Linux, OBS.
