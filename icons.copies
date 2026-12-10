@@ -1,6 +1,6 @@
 # Luch's icons in the Decky plugin: copies of luch-linux assets/transports (its sync.py writes this list; check-icons.py checks it).
-source luch-linux e4a3c99077dd704de327668dbacfe636e4dce706
-6fba51b9e2bc7b1e722407484d9b805ff0d5fbd1f327cd7c09f6b363dc5e59c3 symbolic/tray-idle-symbolic.svg assets/icons/tray-idle-symbolic.svg
+source luch-linux 2616636da2302c8069c900d7727698b4d581c324
+67f105505242356544c0d22525ff90f1bb5884588acb9d42b3e81c54eca522cd symbolic/tray-idle-symbolic.svg assets/icons/tray-idle-symbolic.svg
 298bf2cfeb29f2b98e1feaa4f464776610d9d919cca46c936fed80b92bc13a49 symbolic/state-showing-symbolic.svg assets/icons/state-showing-symbolic.svg
 2d84226b00754d05ba4c8a7e94adbfa93c25b19457649e40be65eeb6929a06fb symbolic/kind-tv-symbolic.svg assets/icons/kind-tv-symbolic.svg
 0b609835433cc35b5200aa276672f95c33252090ecb08f3bf8ece04fb7374585 symbolic/kind-projector-symbolic.svg assets/icons/kind-projector-symbolic.svg
