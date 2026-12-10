@@ -7,8 +7,8 @@ NVIDIA cards (luch-linux's nvidia-hard). Licence texts are under `/app/share/lic
 `tests/bundle-test.sh` checks the built Flatpak (CI runs it on the installed bundle).
 Besides the daemon it carries what a Steam Deck needs, so one file is the whole install:
 
-- `deck/luch-setup`: puts the Decky Loader plugin (and Decky Loader itself, if it is missing, after a
-  confirmation) and a user service for `luchd` on the host. What needs root runs through `pkexec`.
+- `deck/luch-setup`: puts the Decky Loader plugin (and Decky Loader itself, only if there is none) and a user service
+  for `luchd` on the host. What needs root runs through `pkexec`, behind the one password prompt.
   `luch-setup --list` / `--dry-run` / `--remove`.
 - `deck/decky-plugin`: the built plugin from the repository root (`pnpm build`, copy `dist/index.js` and `main.py`;
   CI fails when the copy differs from the build).
@@ -28,9 +28,11 @@ Moving the pin: change `commit:` in the manifest (a luch-linux commit on `main`,
 1. On the Deck, in Desktop Mode, open the Luch site and download **Install Luch** (`deck/Install-Luch.desktop`, a shortcut).
 2. Double-click it: it runs `deck/install.sh`, which downloads `luch.flatpak` from GitHub (ALS if GitHub does not answer),
    checks its checksum, installs the Flatpak (`toxblh.luch.Luch`) and starts `luch-setup`.
-3. `luch-setup` asks for the password once and installs (a window with the progress): Decky Loader (installed or updated, from ALS,
-   then GitHub), the Luch plugin, `luch-deckyheal` (a root timer that puts the plugin back and restarts or reinstalls Decky Loader if a
-   SteamOS update broke them, and takes a new release when the Flatpak was updated), the Luch widget for the system tray
+3. `luch-setup` asks for the password once and installs (a window with the progress): Decky Loader, only if there is
+   none (from Decky's own GitHub release, checked against the SHA-256 GitHub publishes; an existing Loader, a modified one
+   included, is never updated or replaced unless `LUCH_MANAGE_DECKY=1`), the Luch plugin, `luch-deckyheal` (a root timer
+   that puts the plugin back and restarts Decky Loader if a SteamOS update broke them, reinstalls the Loader only when it
+   is gone, and takes a new release when the Flatpak was updated), the Luch widget for the system tray
    (luch-linux's `packaging/plasmoid`), and `luchd` as a service of the session.
 4. Open the widget in the tray (Desktop Mode) or the Decky tab in Game Mode.
 

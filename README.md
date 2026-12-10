@@ -4,25 +4,26 @@
 
 <h1 align="center">Luch for Steam Deck</h1>
 
-<p align="center"><b>Project anything, anywhere.</b></p>
-
-<p align="center">Your Steam Deck on a TV, a projector or a phone, from Game Mode or the desktop, with game-streaming latency.</p>
+<p align="center">
+  <b>Project anything, anywhere.</b><br>
+  Your Steam Deck on a TV, a projector or a phone, from Game Mode or the desktop, with game-streaming latency.
+</p>
 
 <p align="center">
-  <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/package-json/v/Luch-stream/luch-deck?style=flat-square&label=version&color=FF9F43" alt="Version"></a>
+  <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/package-json/v/Luch-stream/luch-deck?style=flat-square&label=release" alt="Latest release"></a>
   <a href="https://github.com/Luch-stream/luch-linux/releases/tag/deck-latest"><img src="https://img.shields.io/github/downloads/Luch-stream/luch-linux/deck-latest/total?style=flat-square&label=downloads" alt="Downloads"></a>
-  <a href="https://github.com/Luch-stream/luch-deck/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
   <a href="https://github.com/Luch-stream/luch-deck/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Luch-stream/luch-deck/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Luch-stream/luch-android"><img src="https://img.shields.io/badge/Android-555?style=flat-square&logo=android&logoColor=white" alt="Android"></a>
-  <a href="https://github.com/Luch-stream/luch-win"><img src="https://img.shields.io/badge/Windows-555?style=flat-square&logo=windows&logoColor=white" alt="Windows"></a>
+  <a href="https://github.com/Luch-stream/luch-win"><img src="https://img.shields.io/badge/Windows-555?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEgMWgxMC41djEwLjVIMXpNMTIuNSAxSDIzdjEwLjVIMTIuNXpNMSAxMi41aDEwLjVWMjNIMXpNMTIuNSAxMi41SDIzVjIzSDEyLjV6Ii8%2BPC9zdmc%2B&logoColor=white" alt="Windows"></a>
   <a href="https://github.com/Luch-stream/luch-mac"><img src="https://img.shields.io/badge/macOS-555?style=flat-square&logo=apple&logoColor=white" alt="macOS"></a>
   <a href="https://github.com/Luch-stream/luch-linux"><img src="https://img.shields.io/badge/Linux-555?style=flat-square&logo=linux&logoColor=white" alt="Linux"></a>
-  <img src="https://img.shields.io/badge/Steam%20Deck-FF9F43?style=flat-square&logo=steamdeck&logoColor=white" alt="Steam Deck (you are here)">
+  <img src="https://img.shields.io/badge/Steam%20Deck-FF9F43?style=flat-square&logo=steamdeck&logoColor=white" alt="Steam Deck (this repository)">
   <a href="https://github.com/Luch-stream/luch-obs"><img src="https://img.shields.io/badge/OBS-555?style=flat-square&logo=obsstudio&logoColor=white" alt="OBS"></a>
-  <a href="https://chromewebstore.google.com/detail/luch-%E2%80%94-send-videos-to-a-t/ekjbcgaelnobmdedabnbedpflgphhdfk"><img src="https://img.shields.io/badge/Browser%20extension-555?style=flat-square&logo=googlechrome&logoColor=white" alt="Browser extension"></a>
+  <a href="https://github.com/Luch-stream/luch-linux/tree/main/browser-extension"><img src="https://img.shields.io/badge/Browser%20extension-555?style=flat-square&logo=googlechrome&logoColor=white" alt="Browser extension"></a>
   <a href="https://luch-stream.github.io/"><img src="https://img.shields.io/badge/Docs-555?style=flat-square&logo=readthedocs&logoColor=white" alt="Docs"></a>
 </p>
 
@@ -87,7 +88,7 @@ After that, Luch keeps itself in place: a SteamOS update that takes the plugin a
 - [Where releases live](docs/releases.md)
 - [The Luch docs portal](https://luch-stream.github.io/): installing, using Luch, building on it
 
-## Contributing
+## Contributing & thanks
 
 Bugs and ideas: [issues](https://github.com/Luch-stream/luch-deck/issues). Thanks to everyone who helped:
 
