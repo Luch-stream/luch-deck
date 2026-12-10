@@ -4,7 +4,8 @@
 # Everything it does goes to the journal: journalctl -u luch-deckyheal
 # It takes nothing from the user's Flatpak or home folder (any program of the user's may change them): the plugin and
 # the helper come from root's own copies in /var/lib/luch, which luch-deck-root.sh fills from a release it downloads
-# and checks itself.
+# and checks itself. Each run checks them against root's manifest (luch-deck-root.sh update): a copy that does not match
+# is taken again from the release, and stays out of Decky meanwhile; offline nothing else is ever taken in its place.
 set -u
 . /etc/luch/heal.conf                      # LUCH_USER=<the Deck user>, LUCH_MANAGE_DECKY=0|1
 LUCH_MANAGE_DECKY=${LUCH_MANAGE_DECKY:-0}

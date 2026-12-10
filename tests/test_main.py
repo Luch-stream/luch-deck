@@ -50,6 +50,16 @@ def widen_trust(test):
         test.addCleanup(p.stop)
 
 
+def manifest(store):
+    """What luch-deck-root.sh install writes: the SHA-256 of every file of root's copy, as sha256sum prints them."""
+    import hashlib
+    lines = []
+    for f in sorted((store / "helper").rglob("*")):
+        if f.is_file():
+            lines.append(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.relative_to(store)}\n")
+    (store / "manifest").write_text("".join(lines))
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp(dir=TMP))
@@ -65,6 +75,7 @@ class Base(unittest.TestCase):
         exe.write_text(f"#!/bin/sh\necho {text}\n")
         exe.chmod(0o755)
         (folder / "libavcodec.so.61").write_text("lib")
+        manifest(folder.parent)
         return exe
 
 
@@ -144,6 +155,113 @@ class TheHelperRootStarts(Base):
                 mock.patch.object(main, "_helper", None):
             main._start_helper()
         popen.assert_not_called()
+
+
+class TheHelperMatchesItsManifest(Base):
+    """Root's copy of the helper is started only as the release root checked made it: every file in its folder is
+    listed in root's manifest with that SHA-256 (LD_LIBRARY_PATH points at the folder: a file there is loaded)."""
+
+    def start(self, exe):
+        with mock.patch.object(main, "HELPER", str(exe), create=True), \
+                mock.patch.object(main.subprocess, "Popen") as popen, \
+                mock.patch.object(main, "_helper", None):
+            main._start_helper()
+        return popen
+
+    def test_a_helper_as_installed_is_started(self):
+        self.start(self.helper(self.dir / "store/helper")).assert_called_once()
+
+    def test_a_changed_library_is_not_loaded(self):
+        exe = self.helper(self.dir / "store/helper")
+        (exe.parent / "libavcodec.so.61").write_text("changed")
+        self.start(exe).assert_not_called()
+
+    def test_a_changed_helper_is_not_started(self):
+        exe = self.helper(self.dir / "store/helper")
+        exe.write_text("#!/bin/sh\necho changed\n")
+        self.start(exe).assert_not_called()
+
+    def test_a_file_the_manifest_does_not_list_is_not_loaded(self):
+        exe = self.helper(self.dir / "store/helper")
+        (exe.parent / "libEGL.so.1").write_text("extra")
+        self.start(exe).assert_not_called()
+
+    def test_a_file_the_manifest_lists_but_is_gone_is_refused(self):
+        exe = self.helper(self.dir / "store/helper")
+        (exe.parent / "libavcodec.so.61").unlink()
+        self.start(exe).assert_not_called()
+
+    def test_no_manifest_no_helper(self):
+        exe = self.helper(self.dir / "store/helper")
+        (self.dir / "store/manifest").unlink()
+        self.start(exe).assert_not_called()
+
+    def test_a_manifest_others_can_write_is_not_trusted(self):
+        exe = self.helper(self.dir / "store/helper")
+        (self.dir / "store/manifest").chmod(0o666)
+        self.start(exe).assert_not_called()
+
+
+class RootUnpacksOnlyTheCheckedRelease(Base):
+    """_install_root unpacks luch.flatpak as root: only the file whose SHA-256 was checked, from a folder only root
+    can change (a sticky folder such as /var/tmp above it is fine: no one else can move root's folder in it)."""
+
+    def bundle(self, parent_mode=0o755, body=b"release"):
+        import hashlib
+        parent = self.dir / "var-tmp"
+        parent.mkdir()
+        parent.chmod(parent_mode)
+        work = parent / "luch-install-x"
+        work.mkdir()
+        work.chmod(0o755)
+        path = work / "luch.flatpak"
+        path.write_bytes(body)
+        path.chmod(0o644)
+        return path, hashlib.sha256(body).hexdigest()
+
+    def install(self, path, sha):
+        ok = mock.Mock(returncode=0, stdout="0" * 64, stderr="")
+        with mock.patch.object(main.subprocess, "run", return_value=ok) as run:
+            main._install_root(str(path), sha)
+        return run
+
+    def test_the_checked_file_is_unpacked(self):
+        path, sha = self.bundle()
+        run = self.install(path, sha)
+        self.assertIn(str(path), run.call_args_list[0].args[0])
+
+    def test_a_sticky_folder_above_is_fine(self):
+        path, sha = self.bundle(0o1777)
+        self.install(path, sha)
+
+    def test_a_file_that_changed_after_the_download_is_refused(self):
+        path, sha = self.bundle()
+        path.write_bytes(b"something else")
+        with self.assertRaises(RuntimeError):
+            self.install(path, sha).assert_not_called()
+
+    def test_a_hash_that_is_not_one_is_refused(self):
+        path, _ = self.bundle()
+        with self.assertRaises(RuntimeError):
+            self.install(path, "not-a-hash")
+
+    def test_a_folder_above_others_can_write_is_refused(self):
+        path, sha = self.bundle(0o777)
+        with self.assertRaises(RuntimeError):
+            self.install(path, sha)
+
+    def test_a_file_others_can_write_is_refused(self):
+        path, sha = self.bundle()
+        path.chmod(0o666)
+        with self.assertRaises(RuntimeError):
+            self.install(path, sha)
+
+    def test_a_link_is_refused(self):
+        path, sha = self.bundle()
+        link = path.parent / "link.flatpak"
+        link.symlink_to(path)
+        with self.assertRaises(RuntimeError):
+            self.install(link, sha)
 
 
 class TheHomeFolder(Base):

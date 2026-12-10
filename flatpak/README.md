@@ -48,13 +48,21 @@ itself:
 1. root downloads `luch.flatpak` and `luch.flatpak.sha256` from the `deck-latest` release over HTTPS (GitHub, then
    ALS) and refuses a file whose SHA-256 does not match;
 2. it unpacks it into a Flatpak installation of its own (`FLATPAK_USER_DIR` in a `mktemp -d` folder only root can
-   open; `--no-deps`, nothing runs from there);
-3. `deckyheal/luch-deck-root.sh install` from that copy puts, as root's files, the helper into `/var/lib/luch/helper`,
-   a copy of the plugin into `/var/lib/luch/plugin`, the self-heal scripts into `/var/lib/luch`, and records the
-   release (`/var/lib/luch/release`: its SHA-256 and commit);
+   open; `--no-deps`, nothing runs from there). The Decky plugin checks the downloaded file again right before:
+   still root's alone, with no folder above it others can write unless sticky (`/var/tmp`), and still that SHA-256;
+3. `deckyheal/luch-deck-root.sh install` from that copy takes it only when every folder from `/` down to it (the
+   path resolved, links and all) is root's and closed to others' writes, or sticky like `/tmp`; it puts, as root's
+   files, the helper into `/var/lib/luch/helper`, a copy of the plugin into `/var/lib/luch/plugin`, the self-heal
+   scripts into `/var/lib/luch`, records the release (`/var/lib/luch/release`: its SHA-256 and commit) and the
+   SHA-256 of every file it put there (`/var/lib/luch/manifest`);
 4. the plugin in Decky's folder is copied from `/var/lib/luch/plugin` as root's files; the Decky plugin starts only
    `/var/lib/luch/helper/luch-kms`, and only when it, every library next to it and every folder above them are root's,
-   none is a link and no one else can write them.
+   none is a link and no one else can write them, and only when every file in its folder is in the manifest with
+   that SHA-256 (the folder is its `LD_LIBRARY_PATH`: a file there that the manifest does not list is refused);
+5. `luch-deckyheal` checks root's copy against the manifest at each run (`luch-deck-root.sh verify`). A copy that
+   does not match, or holds a file the manifest does not list, is never put into Decky, and the release is
+   downloaded and checked again (1-3). Offline, root's copy stays as it is (a copy that does not match stays out of
+   Decky); the user's Flatpak is never a fallback.
 
 The user's Flatpak is only a sign: when its commit is not the one recorded, `luch-deckyheal` asks the release for its
 SHA-256 (a few bytes) and, when that changed, does 1-3 again (not during a show, though at most 6 hours later: what
@@ -84,6 +92,13 @@ in the home folder it opens without blocking (a FIFO there hangs nothing) and on
 as a plain file, at most a set size. Installs take root's lock (`/var/lib/luch/.lock`, 0600), and a deploy that
 stopped half-way leaves nothing Decky would load. The helper starts with root's `HOME`, no `XDG_*` and no Mesa shader cache, so Mesa
 reads nothing from the user's home. Of the user's Flatpak only a commit (64 hex digits) is ever read.
+
+What root trusts, then: the two release URLs written into root's own files (`luch-deck-root.sh`,
+`luch-deckyheal.sh`, the plugin's `main.py`), HTTPS with the system's CA store, and the `luch.flatpak.sha256`
+published next to the file. Whoever can publish `deck-latest` on GitHub `Luch-stream/luch-linux` (or on ALS, which a
+Deck asks when it cannot reach GitHub) can put a new release, and with it code that runs as root, on every Deck. A
+signature with a key only the maintainer holds (its public half in root's scripts) would narrow that to the key;
+there is none yet. Nothing the Deck user's programs can write is on that path.
 
 What this does not change: Decky Loader itself lives in `~/homebrew`, which Decky's installer gives to the user, and
 runs `~/homebrew/services/PluginLoader` and every plugin's `main.py` as root. A program running as the user can replace

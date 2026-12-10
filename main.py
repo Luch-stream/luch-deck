@@ -157,15 +157,49 @@ def _trusted(path):
     return stat.S_ISREG(st.st_mode)
 
 
+def _sha256(path):
+    """The SHA-256 of a plain file, read without following a link."""
+    h = hashlib.sha256()
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise OSError(f"{path} is not a plain file")
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _manifest():
+    """{"helper/luch-kms": sha256, ...}: what luch-deck-root.sh install recorded in root's store for its copy of the
+    release (sha256sum's lines, paths relative to the store). Empty when there is none or it is not root's alone."""
+    path = os.path.join(os.path.dirname(os.path.dirname(HELPER)), "manifest")
+    if not _trusted(path):
+        return {}
+    out = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f.read(1 << 20).splitlines():
+            m = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+            if m:
+                out[m.group(2)] = m.group(1)
+    return out
+
+
 def _helper_ok():
-    """Root's helper and every library next to it are root's own."""
+    """Root's helper and every library next to it are root's own, and each is the file the checked release brought:
+    every file in the folder is listed in root's manifest with its SHA-256, and every file listed for it is there
+    (LD_LIBRARY_PATH points at the folder: whatever is in it may be loaded)."""
     folder = os.path.dirname(HELPER)
     if not _trusted(HELPER):
         return False
     try:
-        return all(_trusted(os.path.join(folder, f)) for f in os.listdir(folder))
+        names = os.listdir(folder)
+        if not all(_trusted(os.path.join(folder, f)) for f in names):
+            return False
+        want = {k: v for k, v in _manifest().items() if k.startswith("helper/")}
+        have = {"helper/" + f: _sha256(os.path.join(folder, f)) for f in names}
     except OSError:
         return False
+    return bool(want) and have == want
 
 
 def _ensure_helper():
@@ -195,9 +229,41 @@ def _start_helper():
         decky.logger.info("Luch helper not found: fast mode off")
 
 
+def _root_only(path):
+    """Whether only root can change the plain file `path`: it is root's, no one else can write it, it is no link, and
+    every folder above it is root's and either closed to others' writes or sticky (/var/tmp: no one else can move or
+    replace root's folder in it)."""
+    path = os.path.abspath(path)
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    if not stat.S_ISREG(st.st_mode) or st.st_uid not in TRUSTED_UIDS or st.st_mode & 0o022:
+        return False
+    cur = os.path.dirname(path)
+    while True:
+        try:
+            st = os.lstat(cur)
+        except OSError:
+            return False
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid not in TRUSTED_UIDS or (
+                st.st_mode & 0o022 and not st.st_mode & stat.S_ISVTX):
+            return False
+        if cur == os.sep:
+            return True
+        cur = os.path.dirname(cur)
+
+
 def _install_root(bundle, sha):
     """The helper (and, through luch-deck-root.sh, the plugin and the self-heal scripts) from a luch.flatpak root
-    downloaded and checked: unpacked into a Flatpak installation of root's own, in a folder only root can open."""
+    downloaded and checked: unpacked into a Flatpak installation of root's own, in a folder only root can open. The
+    file is checked again right before: still root's alone, and still the SHA-256 the release published."""
+    if not re.fullmatch(r"[0-9a-f]{64}", sha or ""):
+        raise RuntimeError(f"not a SHA-256: {sha!r}")
+    if not _root_only(bundle):
+        raise RuntimeError(f"{bundle} is not root's alone: not unpacked")
+    if _sha256(bundle) != sha:
+        raise RuntimeError(f"{bundle} is not the release that was checked: not unpacked")
     work = tempfile.mkdtemp(prefix="luch-root-")
     try:
         env = dict(_sys_env(), FLATPAK_USER_DIR=os.path.join(work, "fp"))

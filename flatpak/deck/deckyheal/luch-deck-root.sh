@@ -17,6 +17,8 @@
 #   luch-deck-root.sh setup USER MANAGE_DECKY NEED_DECKY SHARE SHA256 COMMIT
 #                                                   what luch-setup's password is for; prints "decky" and "plugin"
 #                                                   on stdout as it gets through those stages
+#   luch-deck-root.sh verify                        0 when root's copy is what its manifest says (/var/lib/luch/manifest:
+#                                                   the SHA-256 of every file install put there, nothing else there)
 #   luch-deck-root.sh remove USER                   take it all away
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -u
@@ -51,6 +53,18 @@ store() {
     for f in "$STORE"/* "$STORE"/.[!.]*; do
         [ -e "$f" ] || [ -L "$f" ] || continue
         all_root "$f" && [ ! -L "$f" ] || { say "not root's, removed: $f"; rm -rf "$f"; }
+    done
+}
+# Only root can change what is at $1, nor swap it for another: every folder from / down to it is root's, no link, and
+# closed to others' writes or sticky (/tmp: no one else can move or replace root's folder in it). $1 is a resolved path.
+root_path() {
+    local p=$1 u m t
+    while :; do
+        read -r u m t < <(stat -c '%u %a %F' -- "$p" 2>/dev/null) || return 1
+        [ "$u" = 0 ] && [ "$t" = directory ] || return 1
+        if (( 8#$m & 8#022 )) && ! (( 8#$m & 8#1000 )); then return 1; fi
+        [ "$p" = / ] && return 0
+        p=$(dirname -- "$p")
     done
 }
 # Every file and folder under $1 is root's and no one else can write it; no link either (a release has none).
@@ -101,7 +115,10 @@ put_dir() {
 }
 
 install_from() { # SHARE SHA256 COMMIT
-    local share=$1 sha=$2 commit=$3 f
+    local share sha=$2 commit=$3 f
+    # The folder as it really is (Flatpak's current/active are links), then only that path: root's all the way up.
+    share=$(readlink -f -- "$1") || die "$1: no such folder"
+    root_path "$share" || die "$1: a folder at or above it is not root's alone: nothing is taken from it"
     [ -f "$share/helper/luch-kms" ] && [ -f "$share/decky-plugin/main.py" ] || die "$share is not a Luch release"
     hex64 "$sha" && hex64 "$commit" || die "not a SHA-256 and a commit: $sha $commit"
     all_root "$share/" || die "$share is not root's: nothing is taken from it"
@@ -128,11 +145,28 @@ install_from() { # SHARE SHA256 COMMIT
             die "cannot install the self-heal's units"
         systemctl daemon-reload 2>/dev/null
     fi
+    # What root's copy is: the SHA-256 of each file, checked by verify (the heal, deploy) and by the plugin before it
+    # starts the helper.
+    ( cd "$STORE" && find helper plugin units luch-deck-root.sh luch-deckyheal.sh luch-decky-install.sh -type f -print0 |
+        LC_ALL=C sort -z | xargs -0 sha256sum ) >"$STORE/manifest.new" && chmod 644 "$STORE/manifest.new" &&
+        mv -f "$STORE/manifest.new" "$STORE/manifest" || die "cannot write the manifest"
     # The releases installed before, newest first: a source still serving one of them is behind, not new.
     { printf 'sha256=%s\ncommit=%s\n' "$sha" "$commit"
       { state sha256; sed -n 's/^old=//p' "$STORE/release" 2>/dev/null; } | grep -vx "$sha" | grep -x '[0-9a-f]\{64\}' |
           head -n 20 | sed 's/^/old=/'; } >"$STORE/release.new" && mv -f "$STORE/release.new" "$STORE/release"
     say "installed the release $commit (luch.flatpak $sha)"
+}
+
+# Whether root's copy is what install made of the checked release: every file listed in the manifest has its SHA-256,
+# and the helper's and the plugin's folders hold nothing else (the helper loads every library in its folder).
+verify_store() {
+    local extra
+    [ -f "$STORE/manifest" ] && all_root "$STORE/manifest" || { say "no manifest of root's copy"; return 1; }
+    all_root "$STORE/helper" && all_root "$STORE/plugin" || { say "root's copy is not root's alone"; return 1; }
+    ( cd "$STORE" && sha256sum --quiet --strict -c manifest ) >&2 || { say "root's copy does not match its manifest"; return 1; }
+    extra=$(cd "$STORE" && find helper plugin ! -type d | LC_ALL=C sort |
+        LC_ALL=C comm -23 - <(sed -n 's/^[0-9a-f]\{64\}  //p' manifest | LC_ALL=C sort))
+    [ -z "$extra" ] || { say "not in the manifest: $extra"; return 1; }
 }
 
 # --- the release ----------------------------------------------------------------------------------------------------
@@ -173,12 +207,14 @@ unpack() {
 }
 
 update() { # [COMMIT of the user's Flatpak]
-    local user=${1:-} sha commit tmp rc
+    local user=${1:-} sha commit tmp rc repair=
     hex64 "$user" || user=        # only a commit is taken from the user's Flatpak, nothing else goes into release
     store
-    if [ -n "$user" ] && [ "$user" = "$(state commit)" ]; then return 3; fi
-    sha=$(published) || { say "no source answered; the helper stays as it is"; return 1; }
-    if [ "$sha" = "$(state sha256)" ]; then
+    # Root's copy that is not what its manifest says is taken again from the release (never from the user's Flatpak).
+    verify_store || { repair=1; say "root's copy is taken again from the release"; }
+    if [ -z "$repair" ] && [ -n "$user" ] && [ "$user" = "$(state commit)" ]; then return 3; fi
+    sha=$(published) || { say "no source answered; root's copy stays as it is"; return 1; }
+    if [ -z "$repair" ] && [ "$sha" = "$(state sha256)" ]; then
         # The user's Flatpak is another build (one from a developer, or an older one): nothing to take.
         if [ -n "$user" ] && [ "$user" != "$(state seen)" ]; then
             say "the installed Flatpak ($user) is not the published release; the helper stays at $(state commit)"
@@ -453,11 +489,12 @@ EOF
 }
 deploy() { # USER
     [ -f "$STORE/plugin/main.py" ] && all_root "$STORE/plugin" || die "no root's copy of the plugin in $STORE"
+    verify_store || die "root's copy does not match its manifest: the plugin is not put into Decky"
     plugin_py deploy "$(home_of "$1")" "$(id -u "$1")" "$STORE/plugin"
 }
 # Whether Decky's plugin is root's copy, whole and root's own.
 deployed() { # USER
-    [ -f "$STORE/plugin/main.py" ] && all_root "$STORE/plugin" || return 0   # no copy to put there
+    [ -f "$STORE/plugin/main.py" ] && all_root "$STORE/plugin" && verify_store 2>/dev/null || return 0   # no good copy to put there
     plugin_py deployed "$(home_of "$1")" "$(id -u "$1")" "$STORE/plugin"
 }
 
@@ -541,6 +578,7 @@ case ${1:-} in
     deployed) [ $# = 2 ] || die "deployed USER"; deployed "$2" ;;
     missing) [ $# = 2 ] || die "missing USER"; plugin_py missing "$(home_of "$2")" "$(id -u "$2")" "$STORE/plugin" ;;
     setup) [ $# = 7 ] || die "setup USER MANAGE_DECKY NEED_DECKY SHARE SHA256 COMMIT"; shift; setup "$@" ;;
+    verify) [ $# = 1 ] || die "verify"; store; verify_store ;;
     remove) [ $# = 2 ] || die "remove USER"; store; remove "$2" ;;
     *) sed -n '2,/^# SPDX/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

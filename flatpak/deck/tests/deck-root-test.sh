@@ -492,6 +492,68 @@ check "the store is root's alone" all_root /var/lib/luch
 check "the plugin in Decky is root's copy" all_root "$(plugin)"
 check "no helper is left in Decky's folder" test ! -e "$(plugin)/helper"
 
+# --- 7. where root takes a release from, and root's copy against its manifest ----------------------------------------
+helper_is() { [ "$(/var/lib/luch/helper/luch-kms 2>/dev/null)" = "$1" ]; }
+verify() { bash /var/lib/luch/luch-deck-root.sh verify >>/tmp/verify.out 2>&1; }
+# unpack_into DIR: release 2 unpacked by root into DIR/fp; prints its share folder, sets SHA2 and C2
+unpack_into() {
+    FLATPAK_USER_DIR=$1/fp flatpak install --user $F/www/github/luch.flatpak >/dev/null
+    C2=$(FLATPAK_USER_DIR=$1/fp flatpak info --user -c $APP); SHA2=$(cut -d' ' -f1 $F/www/github/luch.flatpak.sha256)
+    chown -R root:root $1/fp; chmod -R go-w $1/fp
+}
+echo "luch-deck-root.sh install: the folders above the release"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+release $F/www/github 2
+install -d -o deck -g deck /home/deck/unpack; unpack_into /home/deck/unpack
+bash /var/lib/luch/luch-deck-root.sh install /home/deck/unpack/fp/app/$APP/current/active/files/share/luch "$SHA2" "$C2" >/tmp/install.out 2>&1
+check "a release root unpacked under a folder of the user's is refused" helper_is 1
+check "and it says why" grep -q 'above it is not root' /tmp/install.out
+install -d -m 777 /open; unpack_into /open
+bash /var/lib/luch/luch-deck-root.sh install /open/fp/app/$APP/current/active/files/share/luch "$SHA2" "$C2" >/tmp/install.out 2>&1
+check "so is one under a root folder anyone can write (not sticky)" helper_is 1
+install -d -m 700 /root-only; ln -s /home/deck/unpack /root-only/link
+bash /var/lib/luch/luch-deck-root.sh install /root-only/link/fp/app/$APP/current/active/files/share/luch "$SHA2" "$C2" >/tmp/install.out 2>&1
+check "and one reached through a root link into the user's folder" helper_is 1
+d=$(mktemp -d); unpack_into $d
+bash /var/lib/luch/luch-deck-root.sh install $d/fp/app/$APP/current/active/files/share/luch "$SHA2" "$C2" >/tmp/install.out 2>&1
+check "a root-only folder in the sticky /tmp is fine" helper_is 2
+rm -rf $d /open /root-only
+
+echo "root's copy against its manifest"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+check "the install records a manifest that root's copy matches" verify
+check "it lists the helper's library" grep -q '  helper/libavcodec.so.61$' /var/lib/luch/manifest
+check "and the plugin" grep -q '  plugin/main.py$' /var/lib/luch/manifest
+check "the manifest is root's alone" test "$(stat -c '%a %U' /var/lib/luch/manifest)" = "644 root"
+echo changed >/var/lib/luch/helper/libavcodec.so.61
+check "a changed library fails it" sh -c '! bash /var/lib/luch/luch-deck-root.sh verify 2>/dev/null'
+user_flatpak 1 evil
+heal
+check "the heal takes the release again, downloaded by root" grep -qx 'lib 1' /var/lib/luch/helper/libavcodec.so.61
+check "root's copy matches its manifest again" verify
+check "nothing of the user's Flatpak was taken" sh -c "! grep -rqs EVIL /var/lib/luch $(plugin)"
+echo extra >/var/lib/luch/helper/libEGL.so.1
+check "a file the manifest does not list fails it" sh -c '! bash /var/lib/luch/luch-deck-root.sh verify 2>/dev/null'
+heal
+check "and is gone after the heal" test ! -e /var/lib/luch/helper/libEGL.so.1
+echo "# changed" >>/var/lib/luch/plugin/main.py
+heal
+check "a changed copy of the plugin is taken again" sh -c "! grep -q changed /var/lib/luch/plugin/main.py $(plugin)/main.py"
+
+echo "offline: root's copy stays, the user's Flatpak is never a fallback"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+rm -f $F/www/github/* $F/www/als/*; user_flatpak 2 evil
+heal
+check "the helper stays as it was" helper_is 1
+check "and still matches its manifest" verify
+check "nothing of the user's Flatpak was taken" sh -c "! grep -rqs EVIL /var/lib/luch $(plugin)"
+check "nothing the user planted ran" test ! -e /evil-ran
+echo "# corrupt" >>/var/lib/luch/plugin/main.py; rm -f "$(plugin)/dist/index.js"
+heal
+check "a copy that fails its manifest is not put into Decky" sh -c "! grep -q corrupt $(plugin)/main.py 2>/dev/null"
+check "nor replaced by the user's" sh -c "! grep -rqs EVIL /var/lib/luch $(plugin)"
+check "the plugin refuses it too: deploy fails" sh -c '! bash /var/lib/luch/luch-deck-root.sh deploy deck 2>/dev/null'
+
 # --- 4. luch-setup --remove ------------------------------------------------------------------------------------------
 echo "luch-setup --remove"
 reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
