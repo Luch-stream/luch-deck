@@ -237,31 +237,46 @@ class RootUnpacksOnlyTheCheckedRelease(Base):
     def test_a_file_that_changed_after_the_download_is_refused(self):
         path, sha = self.bundle()
         path.write_bytes(b"something else")
-        with self.assertRaises(RuntimeError):
-            self.install(path, sha).assert_not_called()
+        self.refused(path, sha)
+
+    def refused(self, path, sha):
+        with mock.patch.object(main.subprocess, "run") as run, self.assertRaises(RuntimeError):
+            main._install_root(str(path), sha)
+        run.assert_not_called()
 
     def test_a_hash_that_is_not_one_is_refused(self):
         path, _ = self.bundle()
-        with self.assertRaises(RuntimeError):
-            self.install(path, "not-a-hash")
+        self.refused(path, "not-a-hash")
 
     def test_a_folder_above_others_can_write_is_refused(self):
         path, sha = self.bundle(0o777)
-        with self.assertRaises(RuntimeError):
-            self.install(path, sha)
+        self.refused(path, sha)
+
+    def test_a_group_writable_folder_above_is_refused(self):
+        path, sha = self.bundle(0o775)
+        self.refused(path, sha)
+
+    def test_a_linked_folder_above_is_refused(self):
+        path, sha = self.bundle()
+        (self.dir / "linked").symlink_to(path.parent.parent)
+        self.refused(self.dir / "linked" / path.parent.name / path.name, sha)
+
+    def test_something_other_than_a_file_is_refused(self):
+        path, sha = self.bundle()
+        path.unlink()
+        os.mkfifo(path)
+        self.refused(path, sha)
 
     def test_a_file_others_can_write_is_refused(self):
         path, sha = self.bundle()
         path.chmod(0o666)
-        with self.assertRaises(RuntimeError):
-            self.install(path, sha)
+        self.refused(path, sha)
 
     def test_a_link_is_refused(self):
         path, sha = self.bundle()
         link = path.parent / "link.flatpak"
         link.symlink_to(path)
-        with self.assertRaises(RuntimeError):
-            self.install(link, sha)
+        self.refused(link, sha)
 
 
 class TheHomeFolder(Base):

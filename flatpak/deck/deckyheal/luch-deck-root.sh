@@ -229,13 +229,19 @@ update() { # [COMMIT of the user's Flatpak]
     fi
     backoff_wait "$sha" || return 1
     tmp=$(mktemp -d) || return 1
+    # A release whose script writes no manifest would leave a copy root cannot check: it is not installed over one
+    # that can be checked (and it would be downloaded again at every run).
     download "$tmp" "$sha" && commit=$(unpack "$tmp") && {
+        grep -q '^verify_store()' "$tmp/fp/app/$APP/current/active/files/share/luch/deckyheal/luch-deck-root.sh" ||
+            { say "the release $commit writes no manifest of root's copy: not installed"; false; }; } && {
         unlock          # the release's own script takes the lock to install
         bash "$tmp/fp/app/$APP/current/active/files/share/luch/deckyheal/luch-deck-root.sh" install \
             "$tmp/fp/app/$APP/current/active/files/share/luch" "$sha" "$commit"; }
     rc=$?
     rm -rf "$tmp"
     lock
+    # An install that still leaves a copy not matching its manifest is a failure: tried again later, not at every run.
+    if [ $rc = 0 ] && ! verify_store; then rc=1; fi
     if [ $rc = 0 ]; then rm -f "$FAILED"; else backoff_fail "$sha"; fi
     return $rc
 }
@@ -575,7 +581,7 @@ case ${1:-} in
     install) [ $# = 4 ] || die "install SHARE SHA256 COMMIT"; install_from "$2" "$3" "$4" ;;
     update) update "${2:-}" ;;
     deploy) [ $# = 2 ] || die "deploy USER"; store; deploy "$2" ;;
-    deployed) [ $# = 2 ] || die "deployed USER"; deployed "$2" ;;
+    deployed) [ $# = 2 ] || die "deployed USER"; store; deployed "$2" ;;
     missing) [ $# = 2 ] || die "missing USER"; plugin_py missing "$(home_of "$2")" "$(id -u "$2")" "$STORE/plugin" ;;
     setup) [ $# = 7 ] || die "setup USER MANAGE_DECKY NEED_DECKY SHARE SHA256 COMMIT"; shift; setup "$@" ;;
     verify) [ $# = 1 ] || die "verify"; store; verify_store ;;

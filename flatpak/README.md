@@ -58,10 +58,13 @@ itself:
 4. the plugin in Decky's folder is copied from `/var/lib/luch/plugin` as root's files; the Decky plugin starts only
    `/var/lib/luch/helper/luch-kms`, and only when it, every library next to it and every folder above them are root's,
    none is a link and no one else can write them, and only when every file in its folder is in the manifest with
-   that SHA-256 (the folder is its `LD_LIBRARY_PATH`: a file there that the manifest does not list is refused);
-5. `luch-deckyheal` checks root's copy against the manifest at each run (`luch-deck-root.sh verify`). A copy that
-   does not match, or holds a file the manifest does not list, is never put into Decky, and the release is
-   downloaded and checked again (1-3). Offline, root's copy stays as it is (a copy that does not match stays out of
+   that SHA-256 (the folder is its `LD_LIBRARY_PATH`: a file there that the manifest does not list is refused). A
+   store filled before manifests has none: fast mode stays off until the release is taken again, so `deck-latest`
+   must carry this before a plugin with this check reaches the Decky store;
+5. `luch-deckyheal` checks root's copy against the manifest at each run that looks for a release (the Flatpak is
+   installed, no show runs), and before each deploy. A copy that does not match, or holds a file the manifest does
+   not list, is never put into Decky, and the release is downloaded and checked again (1-3); a published release
+   whose root script writes no manifest (one made before this) is not installed over a copy that has one. Offline, root's copy stays as it is (a copy that does not match stays out of
    Decky); the user's Flatpak is never a fallback.
 
 The user's Flatpak is only a sign: when its commit is not the one recorded, `luch-deckyheal` asks the release for its

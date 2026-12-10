@@ -154,7 +154,7 @@ if [ -n "$installed" ] && [ -x "$ROOT" ]; then
         case $? in
             0) say "a new release is installed"; restart=1 ;;
             3) ;;
-            *) say "the new release was not installed; the helper stays as it is" ;;
+            *) say "no release was installed (journal above); root's copy stays as it is" ;;
         esac
     fi
 fi

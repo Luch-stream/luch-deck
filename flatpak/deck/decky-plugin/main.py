@@ -224,7 +224,8 @@ def _start_helper():
         _helper = subprocess.Popen([HELPER, "--serve", SOCKET, "--uid", str(UID)], env=_helper_env())
         decky.logger.info(f"Luch helper started (pid {_helper.pid})")
     elif os.path.exists(HELPER):
-        decky.logger.error(f"{HELPER} is not root's alone: not started, fast mode off")
+        decky.logger.error(f"{HELPER} is not root's alone, or not what root's manifest says (none yet: a store "
+                           "made before manifests): not started, fast mode off until the release is taken again")
     else:
         decky.logger.info("Luch helper not found: fast mode off")
 
@@ -264,7 +265,7 @@ def _install_root(bundle, sha):
         raise RuntimeError(f"{bundle} is not root's alone: not unpacked")
     if _sha256(bundle) != sha:
         raise RuntimeError(f"{bundle} is not the release that was checked: not unpacked")
-    work = tempfile.mkdtemp(prefix="luch-root-")
+    work = tempfile.mkdtemp(prefix="luch-root-", dir="/tmp")    # not TMPDIR: install refuses a folder not root's
     try:
         env = dict(_sys_env(), FLATPAK_USER_DIR=os.path.join(work, "fp"))
         r = subprocess.run(["flatpak", "install", "--user", "--no-deps", "--noninteractive", "-y", bundle],

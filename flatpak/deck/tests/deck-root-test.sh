@@ -106,6 +106,8 @@ release() {
     printf '#!/bin/sh\necho %s\n' "$2" >$t/files/share/luch/helper/luch-kms; echo "lib $2" >$t/files/share/luch/helper/libavcodec.so.61
     chmod 755 $t/files/share/luch/helper/luch-kms
     cp $D/deckyheal/* $t/files/share/luch/deckyheal/
+    # "old": a release from before manifests (its root script has no verify_store)
+    [ "${3:-}" = old ] && sed -i 's/verify_store/no_manifest/g' $t/files/share/luch/deckyheal/luch-deck-root.sh
     # The KDE widget and the icon come from luch-linux: stand-ins (root takes neither).
     mkdir -p $t/files/share/luch/plasmoid; echo '{}' >$t/files/share/luch/plasmoid/metadata.json
     cp $D/Install-Luch.desktop $t/files/share/luch/
@@ -539,6 +541,46 @@ check "and is gone after the heal" test ! -e /var/lib/luch/helper/libEGL.so.1
 echo "# changed" >>/var/lib/luch/plugin/main.py
 heal
 check "a changed copy of the plugin is taken again" sh -c "! grep -q changed /var/lib/luch/plugin/main.py $(plugin)/main.py"
+
+echo "root's copy: a folder above group-writable"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+release $F/www/github 2; install -d -m 775 /grp; unpack_into /grp
+bash /var/lib/luch/luch-deck-root.sh install /grp/fp/app/$APP/current/active/files/share/luch "$SHA2" "$C2" >/tmp/install.out 2>&1
+check "is refused" helper_is 1
+rm -rf /grp
+
+echo "root's copy: the plugin's check agrees with the manifest the shell wrote"
+cat >/tmp/helper_ok.py <<'PY'
+import importlib.util, sys, types
+d = types.ModuleType("decky"); d.DECKY_USER = "deck"; d.DECKY_PLUGIN_DIR = "/tmp/p"; d.DECKY_PLUGIN_SETTINGS_DIR = "/tmp/s"
+d.logger = None; sys.modules["decky"] = d; sys.modules["aiohttp"] = types.ModuleType("aiohttp")
+spec = importlib.util.spec_from_file_location("m", "/var/lib/luch/plugin/main.py"); m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m); sys.exit(0 if m._helper_ok() else 1)
+PY
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+check "the helper root installed passes the plugin's check" python3 -I /tmp/helper_ok.py
+echo changed >/var/lib/luch/helper/libavcodec.so.61
+check "a changed library does not" sh -c '! python3 -I /tmp/helper_ok.py'
+
+echo "root's copy: a store from before manifests"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+rm -f /var/lib/luch/manifest
+check "the plugin does not start its helper" sh -c '! python3 -I /tmp/helper_ok.py'
+heal
+check "the heal takes the release again and records a manifest" verify
+: >$F/curl.log; : >$F/systemctl.log; heal
+check "after that, the next heal downloads nothing" sh -c "! grep -q 'luch.flatpak\$' $F/curl.log"
+check "nor restarts Decky" sh -c "! grep -q 'stop plugin_loader' $F/systemctl.log"
+
+echo "root's copy: a published release from before manifests"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+release $F/www/github 2 old; user_flatpak 2
+heal
+check "is not installed over a copy root can check" helper_is 1
+check "which still matches its manifest" verify
+: >$F/curl.log; : >$F/systemctl.log; heal
+check "and is not downloaded again at the next check" sh -c "! grep -q 'luch.flatpak\$' $F/curl.log"
+check "nor is Decky restarted" sh -c "! grep -q 'stop plugin_loader' $F/systemctl.log"
 
 echo "offline: root's copy stays, the user's Flatpak is never a fallback"
 reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
