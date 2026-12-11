@@ -285,9 +285,58 @@ const it = {
     window: "Una finestra",
     virtual: "Secondo schermo",
 };
-const TABLES = { en, ru, it };
+const uk = {
+    getReceiver: "Встановіть приймач на іншому пристрої",
+    getReceiverText: "Щоб показати там екран, тому пристрою потрібен приймач Luch. Наведіть камеру телефона на код: відкриється сторінка із застосунком для Android.",
+    appName: "Luch",
+    tagline: "Ваш екран на ТБ, проєкторі чи телефоні із затримкою, як в ігровому стримінгу",
+    receivers: "Пристрої",
+    none: "У мережі не знайдено пристроїв.",
+    notRunning: "Luch не запустився сам.",
+    mirroring: "Іде показ: натисніть, щоб зупинити",
+    busyTitle: "Показ уже йде",
+    busyText: "Зараз іде показ на: %s. Спершу зупинити його чи показувати на обох?",
+    stopAndStart: "Зупинити й почати",
+    both: "Показувати на обох",
+    cancel: "Скасувати",
+    pairTitle: "Сполучення з %s",
+    pairText: "Уперше телевізор показує код із шести цифр. Введіть його тут, далі код уже не знадобиться.",
+    pairCode: "Код на екрані ТБ",
+    pairBtn: "Сполучити",
+    pairing: "Сполучаю…",
+    pairWrong: "Код не підійшов. ТБ показує новий: введіть його.",
+    pairFailed: "Не вдалося сполучити. Перевірте, що код ще на екрані ТБ, і запустіть показ знову.",
+    mode: "Режим",
+    size: "Розмір",
+    codec: "Відеокодек",
+    codecAuto: "Авто",
+    sound: "Звук",
+    alsoHere: "Відтворювати звук і на цьому пристрої",
+    alsoHereOff: "Вимкнено: під час показу Deck мовчить",
+    screen: "Екран",
+    dim: "Притемнювати екран Deck під час показу",
+    dimOff: "Яскравість падає до мінімуму через 4 с після закриття меню. Натисніть Steam або «···», щоб повернути її; після зупинки показу вона повертається сама",
+    installTitle: "Luch ще не встановлено",
+    installText: "Цій панелі потрібен сам Luch. Він завантажиться й налаштується прямо тут, режим робочого столу не потрібен.",
+    installBtn: "Встановити Luch",
+    installing: "Встановлюю…",
+    installFailed: "Не вдалося встановити: ",
+    errDownload: "не вдалося завантажити (немає зв’язку або не відповідають ні GitHub, ні ALS)",
+    stage1: "Завантаження",
+    stage2: "Встановлення",
+    stage3: "Запуск служби",
+    stage4: "Перевірка роботи",
+    starting: "Запускаю Luch…",
+    startBtn: "Запустити Luch",
+    fast: "Швидке дзеркало",
+    fast169: "Дзеркало 16:9",
+    monitor: "Вибрати екран",
+    window: "Одне вікно",
+    virtual: "Другий екран",
+};
+const TABLES = { en, ru, it, uk };
 // Steam's own name for the interface language (LocalizationManager) -> the table above.
-const STEAM_LANG = { russian: "ru", italian: "it", english: "en" };
+const STEAM_LANG = { russian: "ru", italian: "it", english: "en", ukrainian: "uk" };
 const lang = (() => {
     const raw = String(window.LocalizationManager?.m_rgLocalesToUse?.[0] ?? navigator.language ?? "en").toLowerCase();
     return STEAM_LANG[raw] ?? (TABLES[raw.slice(0, 2)] ? raw.slice(0, 2) : "en");
