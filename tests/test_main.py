@@ -489,6 +489,46 @@ class Trusted(Base):
             self.assertEqual(main._trusted(str(exe)), os.getuid() == 0)
 
 
+class PairingCodes(unittest.TestCase):
+    """The code field's rule from luchd's pairing state, and what goes to luchd: a Luch receiver's six digits, an
+    AirPlay TV's 4 to 8 (an LG webOS TV shows 4), a password as typed. As luch-parity's spec/pair_codes.json."""
+
+    def test_the_rule_follows_luchds_state(self):
+        self.assertEqual(main.code_rule({"step": "code", "digits": 6}), {"min": 6, "max": 6, "hint": 6, "password": False})
+        self.assertEqual(main.code_rule({"step": "code", "way": "airplay", "min_digits": 4, "max_digits": 8,
+                                         "hint_digits": 4}), {"min": 4, "max": 8, "hint": 4, "password": False})
+        self.assertEqual(main.code_rule({"step": "code", "min_digits": 4, "max_digits": 8})["hint"], None)
+        # luchd 0.7.0 says an AirPlay TV's code has 4 digits
+        self.assertEqual(main.code_rule({"step": "code", "digits": 4, "way": "airplay"})["max"], 4)
+        self.assertTrue(main.code_rule({"step": "password", "way": "airplay"})["password"])
+        self.assertEqual(main.code_rule({})["min"], 6)
+        self.assertEqual(main.code_rule(None)["min"], 6)
+
+    def test_typed_codes(self):
+        self.assertEqual(main.clean_code(" 12 34 "), "1234")
+        self.assertEqual(main.clean_code("1-2-3-4\r\n"), "1234")
+        self.assertIsNone(main.clean_code("12a4"))
+        self.assertIsNone(main.clean_code("\uff11\uff12\uff13\uff14"))
+        self.assertIsNone(main.clean_code(""))
+
+    def test_a_tv_asking_for_its_code_brings_its_rule(self):
+        p = main.Plugin()
+        state = {"step": "code", "way": "airplay", "min_digits": 4, "max_digits": 8, "hint_digits": 4}
+
+        def gdbus(method, *a, **k):
+            raise RuntimeError("Living room TV asks for pairing")
+
+        with mock.patch.object(main, "_gdbus", gdbus), \
+                mock.patch.object(main, "_call", lambda m, *a, **k: {"data": [__import__("json").dumps(state)]}), \
+                mock.patch.object(main.Plugin, "choose", mock.AsyncMock()):
+            import asyncio
+            got = asyncio.run(p.start("airplay:a28cc9004060", "screen", "1920x1080"))
+            self.assertEqual(got, {"pair": True, "rule": {"min": 4, "max": 8, "hint": 4, "password": False}})
+            # letters are not a code: nothing goes to the TV
+            got = asyncio.run(p.pair("airplay:a28cc9004060", "12a4", "screen", "1920x1080"))
+            self.assertTrue(got["pair"])
+
+
 class Packaged(unittest.TestCase):
     def test_the_flatpak_carries_this_backend(self):
         packaged = HERE.parent / "flatpak/deck/decky-plugin/main.py"

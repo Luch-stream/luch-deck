@@ -23,6 +23,19 @@ const definePlugin = (fn) => {
     };
 };
 
+// The code typed when a receiver asks for pairing, decided without the panel: what main.py's code_rule says the
+// field takes (from luchd's pairing state) and what goes to luchd. As GNOME's code.js and luch-parity's
+// spec/pair_codes.json. Never sent by itself at some length: on Pair only (a TV locks out after wrong tries).
+// SPDX-License-Identifier: GPL-3.0-or-later
+const SIX = { min: 6, max: 6, hint: 6, password: false };
+/** The digits of a typed code (spaces and dashes between them dropped), the password as typed, or null. */
+function cleanCode(text, rule) {
+    if (rule.password)
+        return text.length > 0 ? text : null;
+    const digits = text.replace(/[ \t\r\n-]/g, "");
+    return /^[0-9]+$/.test(digits) && digits.length >= rule.min && digits.length <= rule.max ? digits : null;
+}
+
 // Which of Luch's icons a thing is (luch-parity spec/icons.json, as every platform; tests/icons.test.mjs). Their
 // drawings are src/iconPaths.ts, made from the copies in assets/icons.
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -155,6 +168,11 @@ const en = {
     pairTitle: "Pair with %s",
     pairText: "The first time, the TV shows a six-digit code. Type it here; later shows need nothing.",
     pairCode: "Code on the TV",
+    pairTextTv: "The TV shows a code. Type it here; later shows need nothing.",
+    pairTextPassword: "This device asks for its AirPlay password, set in its own settings.",
+    pairDigits: "%d digits",
+    pairCodeTv: "Code from the TV",
+    pairPassword: "AirPlay password",
     pairBtn: "Pair",
     pairing: "Pairing…",
     pairWrong: "The code did not fit. The TV shows a new one: type that.",
@@ -204,6 +222,11 @@ const ru = {
     pairTitle: "Сопряжение с %s",
     pairText: "В первый раз телевизор показывает шестизначный код. Введите его здесь, дальше ничего не понадобится.",
     pairCode: "Код на экране ТВ",
+    pairTextTv: "Телевизор показывает код. Введите его здесь, дальше ничего не понадобится.",
+    pairTextPassword: "Устройство просит свой пароль AirPlay из его настроек.",
+    pairDigits: "Цифр: %d",
+    pairCodeTv: "Код с телевизора",
+    pairPassword: "Пароль AirPlay",
     pairBtn: "Подключить",
     pairing: "Подключаем…",
     pairWrong: "Код не подошёл. На ТВ теперь новый — введите его.",
@@ -253,6 +276,11 @@ const it = {
     pairTitle: "Associa con %s",
     pairText: "La prima volta la TV mostra un codice di sei cifre. Inseriscilo qui; poi non servirà più.",
     pairCode: "Codice sulla TV",
+    pairTextTv: "La TV mostra un codice. Inseriscilo qui; poi non servirà più.",
+    pairTextPassword: "Questo dispositivo chiede la sua password AirPlay, impostata nelle sue impostazioni.",
+    pairDigits: "%d cifre",
+    pairCodeTv: "Codice dalla TV",
+    pairPassword: "Password AirPlay",
     pairBtn: "Associa",
     pairing: "Associazione…",
     pairWrong: "Il codice non era giusto. La TV ne mostra uno nuovo: inserisci quello.",
@@ -302,6 +330,11 @@ const uk = {
     pairTitle: "Сполучення з %s",
     pairText: "Під час першого підключення телевізор показує код із шести цифр. Введіть його тут, далі код уже не знадобиться.",
     pairCode: "Код на екрані ТБ",
+    pairTextTv: "Телевізор показує код. Введіть його тут, далі нічого не знадобиться.",
+    pairTextPassword: "Пристрій просить свій пароль AirPlay з його налаштувань.",
+    pairDigits: "Цифр: %d",
+    pairCodeTv: "Код з телевізора",
+    pairPassword: "Пароль AirPlay",
     pairBtn: "Сполучити",
     pairing: "Сполучаю…",
     pairWrong: "Код не підійшов. ТБ показує новий: введіть його.",
@@ -541,25 +574,31 @@ const Gap = ({ children, below = 10, size, dim }) => (window.SP_REACT.createElem
     window.SP_REACT.createElement("div", { style: { paddingBottom: below, fontSize: size, opacity: dim ? 0.7 : 1 } }, children)));
 // 1920x1080 -> 1080p
 const short = (size) => (/^\d+x(\d+)$/.exec(size) ? `${/^\d+x(\d+)$/.exec(size)[1]}p` : size);
-// The first show to a receiver: it shows a six-digit code, typed here (Steam's keyboard comes up in the field). Then both
-// know each other and later shows need nothing.
-function PairModal({ r, closeModal, done }) {
+// The first show to a receiver: it shows a code, typed here (Steam's keyboard comes up in the field). A Luch receiver's
+// has six digits, an AirPlay TV's as many as the TV makes (an LG shows 4); an AirPlay device may ask for its password.
+// Sent on Pair only, never by itself at some length: a TV locks out after wrong tries. Then both know each other.
+function PairModal({ r, rule: first, closeModal, done }) {
+    const [rule, setRule] = SP_REACT.useState(first ?? SIX);
     const [code, setCode] = SP_REACT.useState("");
     const [err, setErr] = SP_REACT.useState("");
     const [busy, setBusy] = SP_REACT.useState(false);
-    const digits = code.replace(/\D/g, "");
+    const taken = cleanCode(code, rule);
     const submit = async () => {
+        if (taken === null)
+            return;
         setBusy(true);
         setErr("");
         let res;
         try {
-            res = await pair(r.id, digits, r.source, r.size);
+            res = await pair(r.id, taken, r.source, r.size, rule.password);
         }
         catch {
             res = { error: "call" };
         }
         setBusy(false);
         if (res?.error) {
+            if (res.rule)
+                setRule(res.rule);
             setCode("");
             setErr(res.pair ? t("pairWrong") : res.error === "call" ? t("pairFailed") : res.error);
             return;
@@ -569,11 +608,13 @@ function PairModal({ r, closeModal, done }) {
     };
     return (window.SP_REACT.createElement(DFL.ModalRoot, { closeModal: closeModal, onCancel: closeModal },
         window.SP_REACT.createElement("div", { style: { fontWeight: 600, fontSize: 18, marginBottom: 8 } }, t("pairTitle").replace("%s", r.name)),
-        window.SP_REACT.createElement("div", { style: { marginBottom: 14, opacity: 0.8 } }, t("pairText")),
-        window.SP_REACT.createElement(DFL.TextField, { label: t("pairCode"), value: code, mustBeNumeric: true, onChange: (e) => setCode(e.target.value) }),
+        window.SP_REACT.createElement("div", { style: { marginBottom: 14, opacity: 0.8 } }, t(rule.password ? "pairTextPassword" : rule.min === 6 && rule.max === 6 ? "pairText" : "pairTextTv")),
+        window.SP_REACT.createElement(DFL.TextField, { label: rule.password ? t("pairPassword")
+                : rule.min === rule.max || rule.hint ? t("pairDigits").replace("%d", String(rule.hint ?? rule.min))
+                    : t("pairCodeTv"), value: code, bIsPassword: rule.password, mustBeNumeric: !rule.password && rule.min === rule.max, onChange: (e) => setCode(e.target.value) }),
         err && window.SP_REACT.createElement("div", { style: { color: "#ff9a7a", marginTop: 10 } }, err),
         window.SP_REACT.createElement(DFL.Focusable, { style: { display: "flex", gap: 8, marginTop: 16 }, "flow-children": "horizontal" },
-            window.SP_REACT.createElement(DFL.DialogButton, { disabled: busy || digits.length !== 6, onClick: submit }, busy ? t("pairing") : t("pairBtn")),
+            window.SP_REACT.createElement(DFL.DialogButton, { disabled: busy || taken === null, onClick: submit }, busy ? t("pairing") : t("pairBtn")),
             window.SP_REACT.createElement(DFL.DialogButton, { onClick: closeModal }, t("cancel")))));
 }
 function Content() {
@@ -596,7 +637,7 @@ function Content() {
     const begin = async (r) => {
         const res = await start(r.id, r.source, r.size);
         if (res?.pair)
-            DFL.showModal(window.SP_REACT.createElement(PairModal, { r: r, done: refresh }));
+            DFL.showModal(window.SP_REACT.createElement(PairModal, { r: r, rule: res.rule, done: refresh }));
         else if (res?.error)
             toaster.toast({ title: r.name, body: res.error });
         refresh();

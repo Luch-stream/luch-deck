@@ -549,6 +549,39 @@ def _call(method, signature="", *values, timeout=20):
                    *([signature, *map(str, values)] if signature else []), timeout=timeout + 5)
 
 
+def code_rule(state):
+    """What the code field takes for luchd's pairing state (its Pairing method): {min, max, hint, password}. A Luch
+    receiver's code is six digits, a Miracast sink's PIN eight; an AirPlay TV's as long as the TV makes it
+    (`min_digits`..`max_digits`, 4 to 8: an LG shows 4), `hint_digits` where luchd knows it; "password" any text.
+    As GNOME's code.js and luch-parity's spec/pair_codes.json."""
+    state = state if isinstance(state, dict) else {}
+    if state.get("step") == "password":
+        return {"min": 1, "max": 1024, "hint": None, "password": True}
+    lo, hi = state.get("min_digits"), state.get("max_digits")
+    if isinstance(lo, int) and isinstance(hi, int) and not isinstance(lo, bool) and 1 <= lo <= hi:
+        hint = state.get("hint_digits")
+        return {"min": lo, "max": hi, "hint": hint if isinstance(hint, int) else None, "password": False}
+    n = state.get("digits")
+    n = n if isinstance(n, int) and not isinstance(n, bool) and n > 0 else 6
+    return {"min": n, "max": n, "hint": n, "password": False}
+
+
+def clean_code(typed):
+    """The digits of a typed code, spaces, dashes, tabs and line ends between them dropped; None when anything else
+    is in it (luchd checks the length against the device)."""
+    digits = "".join(ch for ch in str(typed or "") if ch not in " -\t\r\n")
+    return digits if digits and all("0" <= ch <= "9" for ch in digits) else None
+
+
+def _pairing_state(rid):
+    """luchd's pairing state of `rid` (its Pairing method), {} when it cannot say (an older luchd)."""
+    try:
+        state = json.loads(_call("Pairing", "s", rid)["data"][0])
+        return state if isinstance(state, dict) else {}
+    except (RuntimeError, ValueError, KeyError, IndexError, TypeError):
+        return {}
+
+
 def _gdbus(method, *values, timeout=20):
     """A call whose refusal must reach the person in words: busctl prints only the error's name ("Access denied"),
     gdbus its message, where luchd says why (the TV asks for pairing, or ignores this Deck after wrong codes)."""
@@ -714,23 +747,27 @@ class Plugin:
             await asyncio.to_thread(_gdbus, "MirrorSized", rid, source, int(w), int(h))
         except RuntimeError as e:
             if "asks for pairing" in str(e):
-                return {"pair": True}
+                return {"pair": True, "rule": code_rule(_pairing_state(rid))}
             if "MirrorSized" not in str(e) and "UnknownMethod" not in str(e):
                 decky.logger.info(f"start: {e}")
                 return {"error": str(e)}
             _call("Mirror", "ss", rid, source)  # an older luchd without MirrorSized: 1920x1080
         return {}
 
-    async def pair(self, rid: str, code: str, source: str, size: str):
-        """The code the receiver shows; then the show starts. {"error": ...} in words when it did not take."""
-        code = "".join(ch for ch in code if ch.isdigit())
+    async def pair(self, rid: str, code: str, source: str, size: str, password: bool = False):
+        """The code the receiver shows (its digits; an AirPlay device's password as typed); then the show starts.
+        {"error": ...} in words when it did not take."""
+        if not password:
+            code = clean_code(code)
+            if code is None:
+                return {"error": "not a code", "pair": True, "rule": code_rule(_pairing_state(rid))}
         try:
             await asyncio.to_thread(_gdbus, "Pair", rid, code, timeout=60)
         except RuntimeError as e:
             # A wrong code ends that pairing: connecting again puts a new code on the TV (or says why it does not).
             decky.logger.info(f"pair: {e}")
             again = await self.start(rid, source, size)
-            return {"error": again.get("error", str(e)), "pair": again.get("pair", False)}
+            return {"error": again.get("error", str(e)), "pair": again.get("pair", False), "rule": again.get("rule")}
         return await self.start(rid, source, size)
 
     async def stop(self, rid: str):

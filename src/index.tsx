@@ -15,6 +15,7 @@ import {
 } from "@decky/ui";
 import { callable, definePlugin, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
+import { cleanCode, SIX, type Rule } from "./code";
 import { rowIcon } from "./icons";
 import { ICON_PATHS } from "./iconPaths";
 
@@ -57,9 +58,9 @@ type State = {
 
 const state = callable<[], State>("state");
 const choose = callable<[string, string, string], void>("choose");
-type Started = { pair?: boolean; error?: string };
+type Started = { pair?: boolean; error?: string; rule?: Rule };
 const start = callable<[string, string, string], Started>("start");
-const pair = callable<[string, string, string, string], Started>("pair");
+const pair = callable<[string, string, string, string, boolean], Started>("pair");
 const stop = callable<[string], void>("stop");
 const chooseCodec = callable<[string, string], void>("choose_codec");
 const setLocalAudio = callable<[boolean], void>("set_local_audio");
@@ -82,24 +83,30 @@ const Gap = ({ children, below = 10, size, dim }: { children: any; below?: numbe
 // 1920x1080 -> 1080p
 const short = (size: string) => (/^\d+x(\d+)$/.exec(size) ? `${/^\d+x(\d+)$/.exec(size)![1]}p` : size);
 
-// The first show to a receiver: it shows a six-digit code, typed here (Steam's keyboard comes up in the field). Then both
-// know each other and later shows need nothing.
-function PairModal({ r, closeModal, done }: { r: Receiver; closeModal?: () => void; done: () => void }) {
+// The first show to a receiver: it shows a code, typed here (Steam's keyboard comes up in the field). A Luch receiver's
+// has six digits, an AirPlay TV's as many as the TV makes (an LG shows 4); an AirPlay device may ask for its password.
+// Sent on Pair only, never by itself at some length: a TV locks out after wrong tries. Then both know each other.
+function PairModal({ r, rule: first, closeModal, done }: {
+  r: Receiver; rule?: Rule; closeModal?: () => void; done: () => void;
+}) {
+  const [rule, setRule] = useState<Rule>(first ?? SIX);
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const digits = code.replace(/\D/g, "");
+  const taken = cleanCode(code, rule);
   const submit = async () => {
+    if (taken === null) return;
     setBusy(true);
     setErr("");
     let res: Started;
     try {
-      res = await pair(r.id, digits, r.source, r.size);
+      res = await pair(r.id, taken, r.source, r.size, rule.password);
     } catch {
       res = { error: "call" };
     }
     setBusy(false);
     if (res?.error) {
+      if (res.rule) setRule(res.rule);
       setCode("");
       setErr(res.pair ? t("pairWrong") : res.error === "call" ? t("pairFailed") : res.error!);
       return;
@@ -110,11 +117,21 @@ function PairModal({ r, closeModal, done }: { r: Receiver; closeModal?: () => vo
   return (
     <ModalRoot closeModal={closeModal} onCancel={closeModal}>
       <div style={{ fontWeight: 600, fontSize: 18, marginBottom: 8 }}>{t("pairTitle").replace("%s", r.name)}</div>
-      <div style={{ marginBottom: 14, opacity: 0.8 }}>{t("pairText")}</div>
-      <TextField label={t("pairCode")} value={code} mustBeNumeric onChange={(e) => setCode(e.target.value)} />
+      <div style={{ marginBottom: 14, opacity: 0.8 }}>
+        {t(rule.password ? "pairTextPassword" : rule.min === 6 && rule.max === 6 ? "pairText" : "pairTextTv")}
+      </div>
+      <TextField
+        label={rule.password ? t("pairPassword")
+          : rule.min === rule.max || rule.hint ? t("pairDigits").replace("%d", String(rule.hint ?? rule.min))
+          : t("pairCodeTv")}
+        value={code}
+        bIsPassword={rule.password}
+        mustBeNumeric={!rule.password && rule.min === rule.max}
+        onChange={(e) => setCode(e.target.value)}
+      />
       {err && <div style={{ color: "#ff9a7a", marginTop: 10 }}>{err}</div>}
       <Focusable style={{ display: "flex", gap: 8, marginTop: 16 }} flow-children="horizontal">
-        <DialogButton disabled={busy || digits.length !== 6} onClick={submit}>
+        <DialogButton disabled={busy || taken === null} onClick={submit}>
           {busy ? t("pairing") : t("pairBtn")}
         </DialogButton>
         <DialogButton onClick={closeModal}>{t("cancel")}</DialogButton>
@@ -142,7 +159,7 @@ function Content() {
   // A show, or the pairing a receiver asks for before its first one.
   const begin = async (r: Receiver) => {
     const res = await start(r.id, r.source, r.size);
-    if (res?.pair) showModal(<PairModal r={r} done={refresh} />);
+    if (res?.pair) showModal(<PairModal r={r} rule={res.rule} done={refresh} />);
     else if (res?.error) toaster.toast({ title: r.name, body: res.error });
     refresh();
   };
