@@ -19,7 +19,7 @@ command -v flatpak >/dev/null || die "$(t 'Flatpak is not installed on this syst
 if [ "$(passwd -S "$(id -un)" 2>/dev/null | cut -d' ' -f2)" = NP ]; then
     die "$(t 'Set a password for this user first: open Konsole, type passwd, choose a password, then open this shortcut again.' \
              'Сначала задайте пароль пользователя: откройте Konsole, наберите passwd, придумайте пароль и откройте этот ярлык снова.' \
-             'Спочатку задайте пароль користувача: відкрийте Konsole, наберіть passwd, придумайте пароль і відкрийте цей ярлик знову.')"
+             'Спочатку задайте пароль користувача: відкрийте Konsole, введіть passwd, придумайте пароль і відкрийте цей ярлик знову.')"
 fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 

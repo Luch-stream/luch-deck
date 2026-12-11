@@ -6,7 +6,7 @@
 export const WORDS: Record<string, string[]> = {
   console: ["steam deck", "steamdeck", "deck"],
   projector: ["projector", "проектор", "проєктор", "xgimi", "mogo"],
-  computer: ["laptop", "macbook", "imac", "mac mini", "macmini", "mac studio", "macstudio", "chromebook", "pixelbook", "galaxy book", "desktop", "linux", "windows", "thinkpad", "ноутбук", "компьютер", "pc", "mac"],
+  computer: ["laptop", "macbook", "imac", "mac mini", "macmini", "mac studio", "macstudio", "chromebook", "pixelbook", "galaxy book", "desktop", "linux", "windows", "thinkpad", "ноутбук", "компьютер", "комп’ютер", "комп'ютер", "pc", "mac"],
   phone: ["phone", "smartphone", "телефон", "pixel", "iphone", "ipad", "galaxy", "tablet", "планшет"],
   whole_words: ["pc", "mac", "deck", "phone"],
   order: ["console", "projector", "computer", "phone"],
