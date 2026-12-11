@@ -1,6 +1,6 @@
 {
   "name": "decky-luch",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Luch screen mirroring from the Steam Deck Quick Access menu",
   "type": "module",
   "scripts": {
