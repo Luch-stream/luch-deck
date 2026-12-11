@@ -30,7 +30,7 @@ const definePlugin = (fn) => {
 const WORDS = {
     console: ["steam deck", "steamdeck", "deck"],
     projector: ["projector", "проектор", "проєктор", "xgimi", "mogo"],
-    computer: ["laptop", "macbook", "imac", "mac mini", "macmini", "mac studio", "macstudio", "chromebook", "pixelbook", "galaxy book", "desktop", "linux", "windows", "thinkpad", "ноутбук", "компьютер", "pc", "mac"],
+    computer: ["laptop", "macbook", "imac", "mac mini", "macmini", "mac studio", "macstudio", "chromebook", "pixelbook", "galaxy book", "desktop", "linux", "windows", "thinkpad", "ноутбук", "компьютер", "комп’ютер", "комп'ютер", "pc", "mac"],
     phone: ["phone", "smartphone", "телефон", "pixel", "iphone", "ipad", "galaxy", "tablet", "планшет"],
     whole_words: ["pc", "mac", "deck", "phone"],
     order: ["console", "projector", "computer", "phone"],
@@ -285,9 +285,58 @@ const it = {
     window: "Una finestra",
     virtual: "Secondo schermo",
 };
-const TABLES = { en, ru, it };
+const uk = {
+    getReceiver: "Встановіть приймач на іншому пристрої",
+    getReceiverText: "Щоб показати там екран, тому пристрою потрібен приймач Luch. Наведіть камеру телефона на код: відкриється сторінка із застосунком для Android.",
+    appName: "Luch",
+    tagline: "Ваш екран на ТБ, проєкторі чи телефоні із затримкою, як в ігровому стримінгу",
+    receivers: "Пристрої",
+    none: "У мережі не знайдено пристроїв.",
+    notRunning: "Luch не запустився сам.",
+    mirroring: "Іде показ: натисніть, щоб зупинити",
+    busyTitle: "Показ уже йде",
+    busyText: "Зараз іде показ на: %s. Спершу зупинити його чи показувати на обох?",
+    stopAndStart: "Зупинити й почати",
+    both: "Показувати на обох",
+    cancel: "Скасувати",
+    pairTitle: "Сполучення з %s",
+    pairText: "Під час першого підключення телевізор показує код із шести цифр. Введіть його тут, далі код уже не знадобиться.",
+    pairCode: "Код на екрані ТБ",
+    pairBtn: "Сполучити",
+    pairing: "Сполучаю…",
+    pairWrong: "Код не підійшов. ТБ показує новий: введіть його.",
+    pairFailed: "Не вдалося сполучити. Перевірте, що код ще на екрані ТБ, і запустіть показ знову.",
+    mode: "Режим",
+    size: "Розмір",
+    codec: "Відеокодек",
+    codecAuto: "Авто",
+    sound: "Звук",
+    alsoHere: "Відтворювати звук і на цьому пристрої",
+    alsoHereOff: "Вимкнено: під час показу Deck мовчить",
+    screen: "Екран",
+    dim: "Притемнювати екран Deck під час показу",
+    dimOff: "Яскравість падає до мінімуму через 4 с після закриття меню. Натисніть Steam або «···», щоб повернути її; після зупинки показу вона повертається сама",
+    installTitle: "Luch ще не встановлено",
+    installText: "Цій панелі потрібен сам Luch. Він завантажиться й налаштується просто тут, режим робочого столу не потрібен.",
+    installBtn: "Встановити Luch",
+    installing: "Встановлюю…",
+    installFailed: "Не вдалося встановити: ",
+    errDownload: "не вдалося завантажити (немає зв’язку або не відповідають ні GitHub, ні ALS)",
+    stage1: "Завантаження",
+    stage2: "Встановлення",
+    stage3: "Запуск служби",
+    stage4: "Перевірка роботи",
+    starting: "Запускаю Luch…",
+    startBtn: "Запустити Luch",
+    fast: "Швидке дзеркало",
+    fast169: "Дзеркало 16:9",
+    monitor: "Вибрати екран",
+    window: "Одне вікно",
+    virtual: "Другий екран",
+};
+const TABLES = { en, ru, it, uk };
 // Steam's own name for the interface language (LocalizationManager) -> the table above.
-const STEAM_LANG = { russian: "ru", italian: "it", english: "en" };
+const STEAM_LANG = { russian: "ru", italian: "it", english: "en", ukrainian: "uk" };
 const lang = (() => {
     const raw = String(window.LocalizationManager?.m_rgLocalesToUse?.[0] ?? navigator.language ?? "en").toLowerCase();
     return STEAM_LANG[raw] ?? (TABLES[raw.slice(0, 2)] ? raw.slice(0, 2) : "en");
@@ -409,9 +458,48 @@ const QR = {
             "100000100101110010000001010111111",
             "111111101101101111001001100110000"
         ]
+    },
+    "uk": {
+        "url": "https://luch-stream.github.io/uk/install/android/",
+        "rows": [
+            "111111100011000000111111001111111",
+            "100000100111000110101000001000001",
+            "101110101111101010011100001011101",
+            "101110101000000000100011001011101",
+            "101110101101111111001101001011101",
+            "100000101011111000110000101000001",
+            "111111101010101010101010101111111",
+            "000000001000001010011110000000000",
+            "101111100011111001010010101111100",
+            "111110001010111011011011101101101",
+            "100100110010111111000010111010110",
+            "111101010101110101111110100011111",
+            "000000101100101010011011110111011",
+            "100111010101110100100101001000011",
+            "111010101001100110001110111001110",
+            "111010011111010100100101011101100",
+            "111101100010100101000011110110001",
+            "001000001000111010110011001101101",
+            "000010110101000100101100011110100",
+            "000111011000100010001111100111111",
+            "010110100001101000110010100111001",
+            "100011001101110111001101001001001",
+            "100100100000111000110000011100010",
+            "101000000111000010111100100001110",
+            "101010100001100001010010111111000",
+            "000000001100000001011100100010101",
+            "111111100111000101001111101010110",
+            "100000101100101001100101100011110",
+            "101110101101001110000000111111010",
+            "101110101001001100100101110010111",
+            "101110101101110110001111111101000",
+            "100000100110101100011110011011100",
+            "111111101110110101010011111101010"
+        ]
     }
 };
-// The page for the language of the Deck: the site has Russian, English and Italian pages, English for the rest.
+// The page for the language of the Deck: Russian, English, Italian and Ukrainian (that one on the docs portal), English
+// for the rest.
 const qrFor = (lang) => QR[lang] ?? QR.en;
 /** One SVG path for the dark modules, a run of modules in a row at a time. */
 const qrPath = (rows) => {
