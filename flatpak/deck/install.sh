@@ -8,32 +8,34 @@ SOURCES=${LUCH_SOURCES:-"github als"}
 URL_als=https://altlinux.space/Luch/luch-linux/releases/download/deck-latest
 URL_github=https://github.com/Luch-stream/luch-linux/releases/download/deck-latest
 
-case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ru*) RU=1 ;; *) RU=0 ;; esac
-t() { if [ "$RU" = 1 ]; then echo "$2"; else echo "$1"; fi; }
-kd() { command -v kdialog >/dev/null && kdialog --title "$(t Luch Луч)" "$@"; }
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ru*) UI=ru ;; uk*) UI=uk ;; *) UI=en ;; esac
+# t ENGLISH RUSSIAN UKRAINIAN
+t() { case $UI in ru) echo "$2" ;; uk) echo "$3" ;; *) echo "$1" ;; esac; }
+kd() { command -v kdialog >/dev/null && kdialog --title "$(t Luch Луч Luch)" "$@"; }
 die() { kd --error "$1" || echo "$1" >&2; exit 1; }
 
-command -v flatpak >/dev/null || die "$(t 'Flatpak is not installed on this system.' 'В системе нет Flatpak.')"
+command -v flatpak >/dev/null || die "$(t 'Flatpak is not installed on this system.' 'В системе нет Flatpak.' 'У системі немає Flatpak.')"
 # A Steam Deck's user has no password until one is set, and the setup asks for it once (Decky's folder belongs to root).
 if [ "$(passwd -S "$(id -un)" 2>/dev/null | cut -d' ' -f2)" = NP ]; then
     die "$(t 'Set a password for this user first: open Konsole, type passwd, choose a password, then open this shortcut again.' \
-             'Сначала задайте пароль пользователя: откройте Konsole, наберите passwd, придумайте пароль и откройте этот ярлык снова.')"
+             'Сначала задайте пароль пользователя: откройте Konsole, наберите passwd, придумайте пароль и откройте этот ярлык снова.' \
+             'Спочатку задайте пароль користувача: відкрийте Konsole, введіть passwd, придумайте пароль і відкрийте цей ярлик знову.')"
 fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 # Run again from the shortcut when Luch is already there: ask whether to reinstall it (the latest version is downloaded) or remove it.
 if command -v kdialog >/dev/null && flatpak info --user "$APP" >/dev/null 2>&1 && grep -qs '"name": *"Luch' "$HOME"/homebrew/plugins/*/plugin.json; then
-    kd --yes-label "$(t Reinstall Переустановить)" --no-label "$(t Remove Удалить)" --cancel-label "$(t Close Закрыть)" \
-        --yesnocancel "$(t 'Luch is already installed on this Steam Deck.' 'Луч уже установлен на этом Steam Deck.')"$'\n\n'"$(t 'Reinstall it (the latest version is downloaded), or remove it?' 'Переустановить (скачается последняя версия) или удалить?')"
+    kd --yes-label "$(t Reinstall Переустановить Перевстановити)" --no-label "$(t Remove Удалить Вилучити)" --cancel-label "$(t Close Закрыть Закрити)" \
+        --yesnocancel "$(t 'Luch is already installed on this Steam Deck.' 'Луч уже установлен на этом Steam Deck.' 'Luch уже встановлено на цьому Steam Deck.')"$'\n\n'"$(t 'Reinstall it (the latest version is downloaded), or remove it?' 'Переустановить (скачается последняя версия) или удалить?' 'Перевстановити (завантажиться найновіша версія) чи вилучити?')"
     case $? in
         0) ;;                                                    # reinstall: go on to the download
         1) flatpak run --command=luch-setup "$APP" --remove &&
-               kd --msgbox "$(t 'Luch has been removed.' 'Луч удалён.')"; exit 0 ;;
+               kd --msgbox "$(t 'Luch has been removed.' 'Луч удалён.' 'Luch вилучено.')"; exit 0 ;;
         *) exit 0 ;;
     esac
 fi
 
-ref=$(kd --progressbar "$(t 'Downloading the Luch installer...' 'Скачиваем установщик Луча...')" 0)   # 0: a busy bar
+ref=$(kd --progressbar "$(t 'Downloading the Luch installer...' 'Скачиваем установщик Луча...' 'Завантажую встановлювач Luch…')" 0)   # 0: a busy bar
 close() { [ -n "$ref" ] && qdbus6 $ref close >/dev/null 2>&1 || true; }
 
 got=
@@ -43,9 +45,9 @@ for src in $SOURCES; do
         (cd "$tmp" && sha256sum -c --status luch.flatpak.sha256); then got=$src; break; fi
     echo "luch-install: $src did not give a good file, trying the next source" >&2
 done
-[ -n "$got" ] || { close; die "$(t 'Could not download the installer (tried GitHub and ALS). Check the network and try again.' 'Не удалось скачать установщик (пробовали GitHub и ALS). Проверьте сеть и повторите.')"; }
+[ -n "$got" ] || { close; die "$(t 'Could not download the installer (tried GitHub and ALS). Check the network and try again.' 'Не удалось скачать установщик (пробовали GitHub и ALS). Проверьте сеть и повторите.' 'Не вдалося завантажити встановлювач (пробували GitHub і ALS). Перевірте мережу та спробуйте ще раз.')"; }
 
 flatpak install --user --noninteractive -y --reinstall "$tmp/luch.flatpak" >"$tmp/flatpak.log" 2>&1 ||
-    { close; die "$(t 'The Flatpak did not install:' 'Flatpak не установился:')"$'\n'"$(tail -n 5 "$tmp/flatpak.log")"; }
+    { close; die "$(t 'The Flatpak did not install:' 'Flatpak не установился:' 'Flatpak не встановився:')"$'\n'"$(tail -n 5 "$tmp/flatpak.log")"; }
 close
 exec flatpak run --command=luch-setup "$APP"

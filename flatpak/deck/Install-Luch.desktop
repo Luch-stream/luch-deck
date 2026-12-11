@@ -2,8 +2,10 @@
 Type=Application
 Name=Install Luch
 Name[ru]=Установить Луч
+Name[uk]=Встановити Luch
 Comment=Downloads and installs Luch (the screen and sound of this Steam Deck on a TV, projector or phone)
 Comment[ru]=Скачивает и устанавливает Луч (экран и звук Steam Deck на ТВ, проектор или телефон)
+Comment[uk]=Завантажує та встановлює Luch (екран і звук Steam Deck на телевізорі, проєкторі чи телефоні)
 Exec=sh -c "(curl -fsSL -m 30 https://github.com/Luch-stream/luch-linux/releases/download/deck-latest/install.sh || curl -fsSL -m 30 https://altlinux.space/Luch/luch-linux/releases/download/deck-latest/install.sh) | bash"
 Icon=system-software-install
 Terminal=false

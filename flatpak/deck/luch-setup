@@ -23,11 +23,12 @@ host() {
     flatpak-spawn --host "$@"
 }
 
-case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ru*) RU=1 ;; *) RU=0 ;; esac
-t() { if [ "$RU" = 1 ]; then echo "$2"; else echo "$1"; fi; }
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ru*) UI=ru ;; uk*) UI=uk ;; *) UI=en ;; esac
+# t ENGLISH RUSSIAN UKRAINIAN
+t() { case $UI in ru) echo "$2" ;; uk) echo "$3" ;; *) echo "$1" ;; esac; }
 # Started from the menu there is no terminal: a step that fails without a message of its own still shows a window then,
 # instead of the setup ending in silence.
-trap 'rc=$?; [ -t 1 ] || { [ -n "${GREF:-}" ] && host qdbus $GREF close; host kdialog --title "$(t Luch Луч)" --error "$(t "Luch setup stopped (line $LINENO, code $rc)." "Установка Луча остановилась (строка $LINENO, код $rc).")"; } >/dev/null 2>&1 || true' ERR
+trap 'rc=$?; [ -t 1 ] || { [ -n "${GREF:-}" ] && host qdbus $GREF close; host kdialog --title "$(t Luch Луч Luch)" --error "$(t "Luch setup stopped (line $LINENO, code $rc)." "Установка Луча остановилась (строка $LINENO, код $rc)." "Встановлення Luch зупинилося (рядок $LINENO, код $rc).")"; } >/dev/null 2>&1 || true' ERR
 
 PLUGINS=${DECKY_PLUGINS:-$HOME/homebrew/plugins}
 # The folder of the Luch plugin: the one that already holds it (a plugin from the Decky store may be in a folder of another
@@ -71,10 +72,10 @@ esac
 
 # --- the install itself, with a progress screen ---------------------------------------------------------------------
 export LC_ALL=C.UTF-8
-TITLE=$(t "Installing Luch on your Steam Deck" "Установка Луча на ваш Steam Deck")
-DONE_MSG=$(t "Luch is installed and ready to use" "Луч успешно установлен и готов к работе")
-STAGES=("$(t 'Checking Decky Loader' 'Проверка DeckyLoader')" "$(t 'Installing the plugin' 'Установка плагина')"
-        "$(t 'Installing Luch' 'Установка Луча')" "$(t 'Checking that it works' 'Проверка работоспособности')")
+TITLE=$(t "Installing Luch on your Steam Deck" "Установка Луча на ваш Steam Deck" "Встановлення Luch на ваш Steam Deck")
+DONE_MSG=$(t "Luch is installed and ready to use" "Луч успешно установлен и готов к работе" "Luch встановлено, він готовий до роботи")
+STAGES=("$(t 'Checking Decky Loader' 'Проверка DeckyLoader' 'Перевірка Decky Loader')" "$(t 'Installing the plugin' 'Установка плагина' 'Встановлення плагіна')"
+        "$(t 'Installing Luch' 'Установка Луча' 'Встановлення Luch')" "$(t 'Checking that it works' 'Проверка работоспособности' 'Перевірка роботи')")
 
 if [ "$DRY" = 1 ]; then
     echo "[dry-run] would install Decky Loader only if there is none (LUCH_MANAGE_DECKY=1: also update it)"
@@ -167,7 +168,7 @@ UNIT
         D=\$(xdg-user-dir DESKTOP 2>/dev/null || echo \$HOME/Desktop)
         mkdir -p \"\$D\" \$HOME/.local/share/icons/hicolor/scalable/apps
         cp -a '$LOC/files/share/icons/hicolor/scalable/apps/toxblh.luch.Luch.svg' \$HOME/.local/share/icons/hicolor/scalable/apps/
-        sed 's/^Icon=.*/Icon=toxblh.luch.Luch/; s/^Name=.*/Name=Luch/; s/^Name\\[ru\\]=.*/Name[ru]=Луч/' '$LOC/files/share/luch/Install-Luch.desktop' > \"\$D/Luch.desktop\"
+        sed 's/^Icon=.*/Icon=toxblh.luch.Luch/; s/^Name=.*/Name=Luch/; s/^Name\\[ru\\]=.*/Name[ru]=Луч/; s/^Name\\[uk\\]=.*/Name[uk]=Luch/' '$LOC/files/share/luch/Install-Luch.desktop' > \"\$D/Luch.desktop\"
         chmod +x \"\$D/Luch.desktop\"
         # The Luch widget for the system tray (Plasma): the package, then the tray settings (shown always; the entry
         # Plasma makes by itself for the background daemon is hidden, the widget replaces it). Plasma restarts only when the tray changed.
@@ -290,7 +291,7 @@ animate() { # $1 = pid of a background job to wait for, or empty to wait for the
         if [ $tty = 1 ] && [ $((tick % 14)) = 0 ]; then size; if set_theme "$(system_theme)"; then repaint; fi; fi
         if [ -n "$FIXED" ]; then s=$FIXED; else s=$(( ${#lines[@]} - 1 )); fi
         if [ "$s" != "$stage" ]; then stage=$s; frac=0; fi
-        if [ "$stage" -lt 0 ]; then draw -1 "$tick" 0 "$(t 'Enter your password in the window that appeared' 'Введите пароль в появившемся окне')"
+        if [ "$stage" -lt 0 ]; then draw -1 "$tick" 0 "$(t 'Enter your password in the window that appeared' 'Введите пароль в появившемся окне' 'Введіть пароль у вікні, що з’явилося')"
         else [ $frac -lt 90 ] && frac=$((frac + 1)); draw "$stage" "$tick" $(( (stage * 100 + frac) / 4 )) ""; fi
         sleep 0.15
     done
@@ -299,12 +300,12 @@ animate() { # $1 = pid of a background job to wait for, or empty to wait for the
 fail() {
     if [ "$MODE" = gui ]; then
         host qdbus $GREF close >/dev/null 2>&1
-        kd --title "$TITLE" --error "$(t 'Setup failed at' 'Установка не удалась на этапе'): $1"$'\n\n'"$(tail -n 6 "$LOG")"$'\n\n'"$(t 'Full log' 'Полный лог'): $LOG"
+        kd --title "$TITLE" --error "$(t 'Setup failed at' 'Установка не удалась на этапе' 'Не вдалося встановити на етапі'): $1"$'\n\n'"$(tail -n 6 "$LOG")"$'\n\n'"$(t 'Full log' 'Полный лог' 'Повний журнал'): $LOG"
         exit 1
     fi
     [ $tty = 1 ] && printf '\e[0m\e[?25h\e[2J\e[H'
-    printf '%s: %s\n' "$(t 'Setup failed at' 'Установка не удалась на этапе')" "$1"
-    tail -n 8 "$LOG"; echo "$(t 'Full log' 'Полный лог'): $LOG"; exit 1
+    printf '%s: %s\n' "$(t 'Setup failed at' 'Установка не удалась на этапе' 'Не вдалося встановити на етапі')" "$1"
+    tail -n 8 "$LOG"; echo "$(t 'Full log' 'Полный лог' 'Повний журнал'): $LOG"; exit 1
 }
 
 # Stages 1-2: Decky Loader and the plugin (root, one password prompt). The job prints "start" when the password is
@@ -325,7 +326,7 @@ animate ""
 code=$(sed -n 's/^exit://p' "$STF" | tail -n1)
 if [ "$code" != 0 ]; then
     mapfile -t lines < <(grep -v "^exit:" "$STF")
-    [ ${#lines[@]} -eq 0 ] && { [ $tty = 1 ] && printf '\e[0m\e[?25h\e[2J\e[H'; echo "$(t 'Setup cancelled: the password was not entered' 'Установка отменена: пароль не введён')"; exit 1; }
+    [ ${#lines[@]} -eq 0 ] && { [ $tty = 1 ] && printf '\e[0m\e[?25h\e[2J\e[H'; echo "$(t 'Setup cancelled: the password was not entered' 'Установка отменена: пароль не введён' 'Встановлення скасовано: пароль не введено')"; exit 1; }
     fail "${STAGES[$(( ${#lines[@]} - 1 ))]:-${STAGES[0]}}"
 fi
 
@@ -335,10 +336,10 @@ user_part >> "$LOG" 2>&1 & pid=$!; animate $pid; wait $pid || fail "${STAGES[2]}
 FIXED=3; frac=0
 verify >> "$LOG" 2>&1 & pid=$!; animate $pid; wait $pid || fail "${STAGES[3]}"
 
-HINT=$(t 'Switch to Game Mode, press the ··· button, open the Decky tab, then Luch.' 'Перейдите в игровой режим, нажмите «···», вкладка Decky, Луч.')
+HINT=$(t 'Switch to Game Mode, press the ··· button, open the Decky tab, then Luch.' 'Перейдите в игровой режим, нажмите «···», вкладка Decky, Луч.' 'Перейдіть в ігровий режим, натисніть «···», відкрийте вкладку Decky, потім Luch.')
 if [ "$MODE" = gui ]; then
     host qdbus $GREF Set "" value 100 >/dev/null; host qdbus $GREF close >/dev/null 2>&1
-    kd --title "$TITLE" --ok-label "$(t 'Finish' 'Завершить')" --msgbox "$DONE_MSG"$'\n\n'"$HINT"
+    kd --title "$TITLE" --ok-label "$(t 'Finish' 'Завершить' 'Завершити')" --msgbox "$DONE_MSG"$'\n\n'"$HINT"
 else
     draw 4 0 100 "$DONE_MSG"
     # Without a terminal (and without kdialog) there are no colours: plain lines.

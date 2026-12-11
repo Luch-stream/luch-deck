@@ -2,8 +2,10 @@
 Type=Application
 Name=Luch
 Name[ru]=Луч
+Name[uk]=Luch
 Comment=Show this computer's screen and sound on a TV, projector or phone
 Comment[ru]=Показать экран и звук этого компьютера на ТВ, проекторе или телефоне
+Comment[uk]=Показати екран і звук цього комп’ютера на телевізорі, проєкторі чи телефоні
 Exec=luchd
 Icon=toxblh.luch.Luch
 Terminal=false
