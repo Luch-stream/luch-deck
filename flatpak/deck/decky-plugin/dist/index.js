@@ -151,222 +151,429 @@ const ICON_PATHS = {
     ],
 };
 
-const en = {
-    getReceiver: "Install the receiver on the other device",
-    getReceiverText: "To show the screen there, that device needs the Luch receiver. Point a phone camera at the code to open the page with the app for Android.",
-    appName: "Luch",
-    tagline: "Your screen on a TV, projector or phone, with game-streaming latency",
-    receivers: "Devices",
-    none: "No devices found on this network.",
-    notRunning: "Luch did not start on its own.",
-    mirroring: "Showing: press to stop",
-    busyTitle: "A show is already running",
-    busyText: "Showing to %s. Stop it first, or show to both?",
-    stopAndStart: "Stop it and start",
-    both: "Show to both",
-    cancel: "Cancel",
-    pairTitle: "Pair with %s",
-    pairText: "The first time, the TV shows a six-digit code. Type it here; later shows need nothing.",
-    pairCode: "Code on the TV",
-    pairTextTv: "The TV shows a code. Type it here; later shows need nothing.",
-    pairTextPassword: "This device asks for its AirPlay password, set in its own settings.",
-    pairDigits: "%d digits",
-    pairCodeTv: "Code from the TV",
-    pairPassword: "AirPlay password",
-    pairBtn: "Pair",
-    pairing: "Pairing…",
-    pairWrong: "The code did not fit. The TV shows a new one: type that.",
-    pairFailed: "Could not pair. Check that the TV still shows the code, then start the show again.",
-    mode: "Mode",
-    size: "Size",
-    codec: "Video codec",
-    codecAuto: "Auto",
-    sound: "Sound",
-    alsoHere: "Also play on this device",
-    alsoHereOff: "Off: the Deck stays silent while showing",
-    screen: "Screen",
-    dim: "Dim the Deck screen while showing",
-    dimOff: "Brightness drops to the minimum 4 s after the menus close. Press Steam or ··· to bring it back; it also returns when the show stops",
-    installTitle: "Luch is not installed yet",
-    installText: "This panel needs Luch itself. It is downloaded and set up right here, no desktop mode needed.",
-    installBtn: "Install Luch",
-    installing: "Installing…",
-    installFailed: "Could not install: ",
-    errDownload: "could not download (no connection, or neither GitHub nor ALS answers)",
-    stage1: "Downloading",
-    stage2: "Installing",
-    stage3: "Starting the service",
-    stage4: "Checking that it works",
-    starting: "Starting Luch…",
-    startBtn: "Start Luch",
-    fast: "Fast mirror",
-    fast169: "Mirror 16:9",
-    monitor: "Pick a screen",
-    window: "One window",
-    virtual: "Second screen",
+var getReceiver$3 = "Install the receiver on the other device";
+var getReceiverText$3 = "To show the screen there, that device needs the Luch receiver. Point a phone camera at the code to open the page with the app for Android.";
+var appName$3 = "Luch";
+var tagline$3 = "Your screen on a TV, projector or phone, with game-streaming latency";
+var receivers$3 = "Devices";
+var none$3 = "No devices found on this network.";
+var notRunning$3 = "Luch did not start on its own.";
+var mirroring$3 = "Showing: press to stop";
+var busyTitle$3 = "A show is already running";
+var busyText$3 = "Showing to %s. Stop it first, or show to both?";
+var stopAndStart$3 = "Stop it and start";
+var both$3 = "Show to both";
+var cancel$3 = "Cancel";
+var pairTitle$3 = "Pair with %s";
+var pairText$3 = "The first time, the TV shows a six-digit code. Type it here; later shows need nothing.";
+var pairTextTv$3 = "The TV shows a code. Type it here; later shows need nothing.";
+var pairTextPassword$3 = "This device asks for its AirPlay password, set in its own settings.";
+var pairDigits$3 = "%d digits";
+var pairCodeTv$3 = "Code from the TV";
+var pairPassword$3 = "AirPlay password";
+var pairBtn$3 = "Pair";
+var pairing$3 = "Pairing…";
+var pairWrong$3 = "The code did not fit. The TV shows a new one: type that.";
+var pairFailed$3 = "Could not pair. Check that the TV still shows the code, then start the show again.";
+var mode$3 = "Mode";
+var size$3 = "Size";
+var codec$3 = "Video codec";
+var codecAuto$3 = "Auto";
+var sound$3 = "Sound";
+var alsoHere$3 = "Also play on this device";
+var alsoHereOff$3 = "Off: the Deck stays silent while showing";
+var screen$3 = "Screen";
+var dim$3 = "Dim the Deck screen while showing";
+var dimOff$3 = "Brightness drops to the minimum 4 s after the menus close. Press Steam or ··· to bring it back; it also returns when the show stops";
+var installTitle$3 = "Luch is not installed yet";
+var installText$3 = "This panel needs Luch itself. It is downloaded and set up right here, no desktop mode needed.";
+var installBtn$3 = "Install Luch";
+var installing$3 = "Installing…";
+var installFailed$3 = "Could not install: ";
+var errDownload$3 = "could not download (no connection, or neither GitHub nor ALS answers)";
+var stage1$3 = "Downloading";
+var stage2$3 = "Installing";
+var stage3$3 = "Starting the service";
+var stage4$3 = "Checking that it works";
+var starting$3 = "Starting Luch…";
+var startBtn$3 = "Start Luch";
+var fast$3 = "Fast mirror";
+var fast169$3 = "Mirror 16:9";
+var monitor$3 = "Pick a screen";
+var window$4 = "One window";
+var virtual$3 = "Second screen";
+var en = {
+	getReceiver: getReceiver$3,
+	getReceiverText: getReceiverText$3,
+	appName: appName$3,
+	tagline: tagline$3,
+	receivers: receivers$3,
+	none: none$3,
+	notRunning: notRunning$3,
+	mirroring: mirroring$3,
+	busyTitle: busyTitle$3,
+	busyText: busyText$3,
+	stopAndStart: stopAndStart$3,
+	both: both$3,
+	cancel: cancel$3,
+	pairTitle: pairTitle$3,
+	pairText: pairText$3,
+	pairTextTv: pairTextTv$3,
+	pairTextPassword: pairTextPassword$3,
+	pairDigits: pairDigits$3,
+	pairCodeTv: pairCodeTv$3,
+	pairPassword: pairPassword$3,
+	pairBtn: pairBtn$3,
+	pairing: pairing$3,
+	pairWrong: pairWrong$3,
+	pairFailed: pairFailed$3,
+	mode: mode$3,
+	size: size$3,
+	codec: codec$3,
+	codecAuto: codecAuto$3,
+	sound: sound$3,
+	alsoHere: alsoHere$3,
+	alsoHereOff: alsoHereOff$3,
+	screen: screen$3,
+	dim: dim$3,
+	dimOff: dimOff$3,
+	installTitle: installTitle$3,
+	installText: installText$3,
+	installBtn: installBtn$3,
+	installing: installing$3,
+	installFailed: installFailed$3,
+	errDownload: errDownload$3,
+	stage1: stage1$3,
+	stage2: stage2$3,
+	stage3: stage3$3,
+	stage4: stage4$3,
+	starting: starting$3,
+	startBtn: startBtn$3,
+	fast: fast$3,
+	fast169: fast169$3,
+	monitor: monitor$3,
+	window: window$4,
+	virtual: virtual$3
 };
-const ru = {
-    getReceiver: "Нужен приёмник на устройстве",
-    getReceiverText: "Чтобы показать экран на устройстве, на нём должен стоять приёмник Луча. Наведите камеру телефона на код: откроется страница с приложением для Android.",
-    appName: "Луч",
-    tagline: "Экран на ТВ, проектор или телефон с задержкой игрового стриминга",
-    receivers: "Устройства",
-    none: "В сети не найдено устройств.",
-    notRunning: "Луч не запустился сам.",
-    mirroring: "Идёт показ: нажмите, чтобы остановить",
-    busyTitle: "Показ уже идёт",
-    busyText: "Сейчас идёт показ на: %s. Остановить его перед новым или показывать на оба?",
-    stopAndStart: "Остановить и начать",
-    both: "Показывать на оба",
-    cancel: "Отмена",
-    pairTitle: "Сопряжение с %s",
-    pairText: "В первый раз телевизор показывает шестизначный код. Введите его здесь, дальше ничего не понадобится.",
-    pairCode: "Код на экране ТВ",
-    pairTextTv: "Телевизор показывает код. Введите его здесь, дальше ничего не понадобится.",
-    pairTextPassword: "Устройство просит свой пароль AirPlay из его настроек.",
-    pairDigits: "Цифр: %d",
-    pairCodeTv: "Код с телевизора",
-    pairPassword: "Пароль AirPlay",
-    pairBtn: "Подключить",
-    pairing: "Подключаем…",
-    pairWrong: "Код не подошёл. На ТВ теперь новый — введите его.",
-    pairFailed: "Не удалось подключить. Проверьте, что код ещё на экране ТВ, и запустите показ снова.",
-    mode: "Режим",
-    size: "Размер",
-    codec: "Видеокодек",
-    codecAuto: "Авто",
-    sound: "Звук",
-    alsoHere: "Играть звук и на этом устройстве",
-    alsoHereOff: "Выключено: во время показа Deck молчит",
-    screen: "Экран",
-    dim: "Затемнять экран Deck при показе",
-    dimOff: "Яркость падает до минимума через 4 с после закрытия меню. Нажмите Steam или «···», чтобы вернуть; при остановке показа она возвращается сама",
-    installTitle: "Луч ещё не установлен",
-    installText: "Панели нужен сам Луч. Он скачается и настроится прямо здесь, рабочий стол не нужен.",
-    installBtn: "Установить Луч",
-    installing: "Установка…",
-    installFailed: "Не удалось установить: ",
-    errDownload: "не удалось скачать (нет связи, или не отвечают ни GitHub, ни ALS)",
-    stage1: "Скачивание",
-    stage2: "Установка",
-    stage3: "Запуск службы",
-    stage4: "Проверка работоспособности",
-    starting: "Запуск Луча…",
-    startBtn: "Запустить Луч",
-    fast: "Быстрое зеркало",
-    fast169: "Зеркало 16:9",
-    monitor: "Выбор экрана",
-    window: "Одно окно",
-    virtual: "Второй экран",
+
+var getReceiver$2 = "Installa il ricevitore sull'altro dispositivo";
+var getReceiverText$2 = "Per mostrare lo schermo lì, quel dispositivo ha bisogno del ricevitore Luch. Inquadra il codice con la fotocamera del telefono per aprire la pagina con l'app per Android.";
+var appName$2 = "Luch";
+var tagline$2 = "Il tuo schermo su TV, proiettore o telefono, con la latenza del game streaming";
+var receivers$2 = "Dispositivi";
+var none$2 = "Nessun dispositivo trovato su questa rete.";
+var notRunning$2 = "Luch non si è avviato da solo.";
+var mirroring$2 = "Trasmissione in corso: premi per fermare";
+var busyTitle$2 = "Una trasmissione è già in corso";
+var busyText$2 = "Trasmissione su %s. Fermarla prima o trasmettere su entrambi?";
+var stopAndStart$2 = "Ferma e avvia";
+var both$2 = "Trasmetti su entrambi";
+var cancel$2 = "Annulla";
+var pairTitle$2 = "Associa con %s";
+var pairText$2 = "La prima volta la TV mostra un codice di sei cifre. Inseriscilo qui; poi non servirà più.";
+var pairTextTv$2 = "La TV mostra un codice. Inseriscilo qui; poi non servirà più.";
+var pairTextPassword$2 = "Questo dispositivo chiede la sua password AirPlay, impostata nelle sue impostazioni.";
+var pairDigits$2 = "%d cifre";
+var pairCodeTv$2 = "Codice dalla TV";
+var pairPassword$2 = "Password AirPlay";
+var pairBtn$2 = "Associa";
+var pairing$2 = "Associazione…";
+var pairWrong$2 = "Il codice non era giusto. La TV ne mostra uno nuovo: inserisci quello.";
+var pairFailed$2 = "Associazione non riuscita. Controlla che la TV mostri ancora il codice e riavvia la trasmissione.";
+var mode$2 = "Modalità";
+var size$2 = "Dimensione";
+var codec$2 = "Codec video";
+var codecAuto$2 = "Auto";
+var sound$2 = "Audio";
+var alsoHere$2 = "Riproduci l'audio anche su questo dispositivo";
+var alsoHereOff$2 = "Spento: il Deck resta muto durante la trasmissione";
+var screen$2 = "Schermo";
+var dim$2 = "Oscura lo schermo del Deck durante la trasmissione";
+var dimOff$2 = "La luminosità scende al minimo 4 s dopo la chiusura dei menu. Premi Steam o ··· per riportarla; torna anche quando la trasmissione finisce";
+var installTitle$2 = "Luch non è ancora installato";
+var installText$2 = "Questo pannello ha bisogno di Luch stesso. Viene scaricato e configurato qui, senza modalità desktop.";
+var installBtn$2 = "Installa Luch";
+var installing$2 = "Installazione…";
+var installFailed$2 = "Installazione non riuscita: ";
+var errDownload$2 = "download non riuscito (nessuna connessione, o né GitHub né ALS rispondono)";
+var stage1$2 = "Download";
+var stage2$2 = "Installazione";
+var stage3$2 = "Avvio del servizio";
+var stage4$2 = "Verifica del funzionamento";
+var starting$2 = "Avvio di Luch…";
+var startBtn$2 = "Avvia Luch";
+var fast$2 = "Specchio rapido";
+var fast169$2 = "Specchio 16:9";
+var monitor$2 = "Scegli uno schermo";
+var window$3 = "Una finestra";
+var virtual$2 = "Secondo schermo";
+var it = {
+	getReceiver: getReceiver$2,
+	getReceiverText: getReceiverText$2,
+	appName: appName$2,
+	tagline: tagline$2,
+	receivers: receivers$2,
+	none: none$2,
+	notRunning: notRunning$2,
+	mirroring: mirroring$2,
+	busyTitle: busyTitle$2,
+	busyText: busyText$2,
+	stopAndStart: stopAndStart$2,
+	both: both$2,
+	cancel: cancel$2,
+	pairTitle: pairTitle$2,
+	pairText: pairText$2,
+	pairTextTv: pairTextTv$2,
+	pairTextPassword: pairTextPassword$2,
+	pairDigits: pairDigits$2,
+	pairCodeTv: pairCodeTv$2,
+	pairPassword: pairPassword$2,
+	pairBtn: pairBtn$2,
+	pairing: pairing$2,
+	pairWrong: pairWrong$2,
+	pairFailed: pairFailed$2,
+	mode: mode$2,
+	size: size$2,
+	codec: codec$2,
+	codecAuto: codecAuto$2,
+	sound: sound$2,
+	alsoHere: alsoHere$2,
+	alsoHereOff: alsoHereOff$2,
+	screen: screen$2,
+	dim: dim$2,
+	dimOff: dimOff$2,
+	installTitle: installTitle$2,
+	installText: installText$2,
+	installBtn: installBtn$2,
+	installing: installing$2,
+	installFailed: installFailed$2,
+	errDownload: errDownload$2,
+	stage1: stage1$2,
+	stage2: stage2$2,
+	stage3: stage3$2,
+	stage4: stage4$2,
+	starting: starting$2,
+	startBtn: startBtn$2,
+	fast: fast$2,
+	fast169: fast169$2,
+	monitor: monitor$2,
+	window: window$3,
+	virtual: virtual$2
 };
-const it = {
-    getReceiver: "Installa il ricevitore sull'altro dispositivo",
-    getReceiverText: "Per mostrare lo schermo lì, quel dispositivo ha bisogno del ricevitore Luch. Inquadra il codice con la fotocamera del telefono per aprire la pagina con l'app per Android.",
-    appName: "Luch",
-    tagline: "Il tuo schermo su TV, proiettore o telefono, con la latenza del game streaming",
-    receivers: "Dispositivi",
-    none: "Nessun dispositivo trovato su questa rete.",
-    notRunning: "Luch non si è avviato da solo.",
-    mirroring: "Trasmissione in corso: premi per fermare",
-    busyTitle: "Una trasmissione è già in corso",
-    busyText: "Trasmissione su %s. Fermarla prima o trasmettere su entrambi?",
-    stopAndStart: "Ferma e avvia",
-    both: "Trasmetti su entrambi",
-    cancel: "Annulla",
-    pairTitle: "Associa con %s",
-    pairText: "La prima volta la TV mostra un codice di sei cifre. Inseriscilo qui; poi non servirà più.",
-    pairCode: "Codice sulla TV",
-    pairTextTv: "La TV mostra un codice. Inseriscilo qui; poi non servirà più.",
-    pairTextPassword: "Questo dispositivo chiede la sua password AirPlay, impostata nelle sue impostazioni.",
-    pairDigits: "%d cifre",
-    pairCodeTv: "Codice dalla TV",
-    pairPassword: "Password AirPlay",
-    pairBtn: "Associa",
-    pairing: "Associazione…",
-    pairWrong: "Il codice non era giusto. La TV ne mostra uno nuovo: inserisci quello.",
-    pairFailed: "Associazione non riuscita. Controlla che la TV mostri ancora il codice e riavvia la trasmissione.",
-    mode: "Modalità",
-    size: "Dimensione",
-    codec: "Codec video",
-    codecAuto: "Auto",
-    sound: "Audio",
-    alsoHere: "Riproduci l'audio anche su questo dispositivo",
-    alsoHereOff: "Spento: il Deck resta muto durante la trasmissione",
-    screen: "Schermo",
-    dim: "Oscura lo schermo del Deck durante la trasmissione",
-    dimOff: "La luminosità scende al minimo 4 s dopo la chiusura dei menu. Premi Steam o ··· per riportarla; torna anche quando la trasmissione finisce",
-    installTitle: "Luch non è ancora installato",
-    installText: "Questo pannello ha bisogno di Luch stesso. Viene scaricato e configurato qui, senza modalità desktop.",
-    installBtn: "Installa Luch",
-    installing: "Installazione…",
-    installFailed: "Installazione non riuscita: ",
-    errDownload: "download non riuscito (nessuna connessione, o né GitHub né ALS rispondono)",
-    stage1: "Download",
-    stage2: "Installazione",
-    stage3: "Avvio del servizio",
-    stage4: "Verifica del funzionamento",
-    starting: "Avvio di Luch…",
-    startBtn: "Avvia Luch",
-    fast: "Specchio rapido",
-    fast169: "Specchio 16:9",
-    monitor: "Scegli uno schermo",
-    window: "Una finestra",
-    virtual: "Secondo schermo",
+
+var getReceiver$1 = "Нужен приёмник на устройстве";
+var getReceiverText$1 = "Чтобы показать экран на устройстве, на нём должен стоять приёмник Луча. Наведите камеру телефона на код: откроется страница с приложением для Android.";
+var appName$1 = "Луч";
+var tagline$1 = "Экран на ТВ, проектор или телефон с задержкой игрового стриминга";
+var receivers$1 = "Устройства";
+var none$1 = "В сети не найдено устройств.";
+var notRunning$1 = "Луч не запустился сам.";
+var mirroring$1 = "Идёт показ: нажмите, чтобы остановить";
+var busyTitle$1 = "Показ уже идёт";
+var busyText$1 = "Сейчас идёт показ на: %s. Остановить его перед новым или показывать на оба?";
+var stopAndStart$1 = "Остановить и начать";
+var both$1 = "Показывать на оба";
+var cancel$1 = "Отмена";
+var pairTitle$1 = "Сопряжение с %s";
+var pairText$1 = "В первый раз телевизор показывает шестизначный код. Введите его здесь, дальше ничего не понадобится.";
+var pairTextTv$1 = "Телевизор показывает код. Введите его здесь, дальше ничего не понадобится.";
+var pairTextPassword$1 = "Устройство просит свой пароль AirPlay из его настроек.";
+var pairDigits$1 = "Цифр: %d";
+var pairCodeTv$1 = "Код с телевизора";
+var pairPassword$1 = "Пароль AirPlay";
+var pairBtn$1 = "Подключить";
+var pairing$1 = "Подключаем…";
+var pairWrong$1 = "Код не подошёл. На ТВ теперь новый — введите его.";
+var pairFailed$1 = "Не удалось подключить. Проверьте, что код ещё на экране ТВ, и запустите показ снова.";
+var mode$1 = "Режим";
+var size$1 = "Размер";
+var codec$1 = "Видеокодек";
+var codecAuto$1 = "Авто";
+var sound$1 = "Звук";
+var alsoHere$1 = "Играть звук и на этом устройстве";
+var alsoHereOff$1 = "Выключено: во время показа Deck молчит";
+var screen$1 = "Экран";
+var dim$1 = "Затемнять экран Deck при показе";
+var dimOff$1 = "Яркость падает до минимума через 4 с после закрытия меню. Нажмите Steam или «···», чтобы вернуть; при остановке показа она возвращается сама";
+var installTitle$1 = "Луч ещё не установлен";
+var installText$1 = "Панели нужен сам Луч. Он скачается и настроится прямо здесь, рабочий стол не нужен.";
+var installBtn$1 = "Установить Луч";
+var installing$1 = "Установка…";
+var installFailed$1 = "Не удалось установить: ";
+var errDownload$1 = "не удалось скачать (нет связи, или не отвечают ни GitHub, ни ALS)";
+var stage1$1 = "Скачивание";
+var stage2$1 = "Установка";
+var stage3$1 = "Запуск службы";
+var stage4$1 = "Проверка работоспособности";
+var starting$1 = "Запуск Луча…";
+var startBtn$1 = "Запустить Луч";
+var fast$1 = "Быстрое зеркало";
+var fast169$1 = "Зеркало 16:9";
+var monitor$1 = "Выбор экрана";
+var window$2 = "Одно окно";
+var virtual$1 = "Второй экран";
+var ru = {
+	getReceiver: getReceiver$1,
+	getReceiverText: getReceiverText$1,
+	appName: appName$1,
+	tagline: tagline$1,
+	receivers: receivers$1,
+	none: none$1,
+	notRunning: notRunning$1,
+	mirroring: mirroring$1,
+	busyTitle: busyTitle$1,
+	busyText: busyText$1,
+	stopAndStart: stopAndStart$1,
+	both: both$1,
+	cancel: cancel$1,
+	pairTitle: pairTitle$1,
+	pairText: pairText$1,
+	pairTextTv: pairTextTv$1,
+	pairTextPassword: pairTextPassword$1,
+	pairDigits: pairDigits$1,
+	pairCodeTv: pairCodeTv$1,
+	pairPassword: pairPassword$1,
+	pairBtn: pairBtn$1,
+	pairing: pairing$1,
+	pairWrong: pairWrong$1,
+	pairFailed: pairFailed$1,
+	mode: mode$1,
+	size: size$1,
+	codec: codec$1,
+	codecAuto: codecAuto$1,
+	sound: sound$1,
+	alsoHere: alsoHere$1,
+	alsoHereOff: alsoHereOff$1,
+	screen: screen$1,
+	dim: dim$1,
+	dimOff: dimOff$1,
+	installTitle: installTitle$1,
+	installText: installText$1,
+	installBtn: installBtn$1,
+	installing: installing$1,
+	installFailed: installFailed$1,
+	errDownload: errDownload$1,
+	stage1: stage1$1,
+	stage2: stage2$1,
+	stage3: stage3$1,
+	stage4: stage4$1,
+	starting: starting$1,
+	startBtn: startBtn$1,
+	fast: fast$1,
+	fast169: fast169$1,
+	monitor: monitor$1,
+	window: window$2,
+	virtual: virtual$1
 };
-const uk = {
-    getReceiver: "Встановіть приймач на іншому пристрої",
-    getReceiverText: "Щоб показати там екран, тому пристрою потрібен приймач Luch. Наведіть камеру телефона на код: відкриється сторінка із застосунком для Android.",
-    appName: "Luch",
-    tagline: "Ваш екран на ТБ, проєкторі чи телефоні із затримкою, як в ігровому стримінгу",
-    receivers: "Пристрої",
-    none: "У мережі не знайдено пристроїв.",
-    notRunning: "Luch не запустився сам.",
-    mirroring: "Іде показ: натисніть, щоб зупинити",
-    busyTitle: "Показ уже йде",
-    busyText: "Зараз іде показ на: %s. Спершу зупинити його чи показувати на обох?",
-    stopAndStart: "Зупинити й почати",
-    both: "Показувати на обох",
-    cancel: "Скасувати",
-    pairTitle: "Сполучення з %s",
-    pairText: "Під час першого підключення телевізор показує код із шести цифр. Введіть його тут, далі код уже не знадобиться.",
-    pairCode: "Код на екрані ТБ",
-    pairTextTv: "Телевізор показує код. Введіть його тут, далі нічого не знадобиться.",
-    pairTextPassword: "Пристрій просить свій пароль AirPlay з його налаштувань.",
-    pairDigits: "Цифр: %d",
-    pairCodeTv: "Код з телевізора",
-    pairPassword: "Пароль AirPlay",
-    pairBtn: "Сполучити",
-    pairing: "Сполучаю…",
-    pairWrong: "Код не підійшов. ТБ показує новий: введіть його.",
-    pairFailed: "Не вдалося сполучити. Перевірте, що код ще на екрані ТБ, і запустіть показ знову.",
-    mode: "Режим",
-    size: "Розмір",
-    codec: "Відеокодек",
-    codecAuto: "Авто",
-    sound: "Звук",
-    alsoHere: "Відтворювати звук і на цьому пристрої",
-    alsoHereOff: "Вимкнено: під час показу Deck мовчить",
-    screen: "Екран",
-    dim: "Притемнювати екран Deck під час показу",
-    dimOff: "Яскравість падає до мінімуму через 4 с після закриття меню. Натисніть Steam або «···», щоб повернути її; після зупинки показу вона повертається сама",
-    installTitle: "Luch ще не встановлено",
-    installText: "Цій панелі потрібен сам Luch. Він завантажиться й налаштується просто тут, режим робочого столу не потрібен.",
-    installBtn: "Встановити Luch",
-    installing: "Встановлюю…",
-    installFailed: "Не вдалося встановити: ",
-    errDownload: "не вдалося завантажити (немає зв’язку або не відповідають ні GitHub, ні ALS)",
-    stage1: "Завантаження",
-    stage2: "Встановлення",
-    stage3: "Запуск служби",
-    stage4: "Перевірка роботи",
-    starting: "Запускаю Luch…",
-    startBtn: "Запустити Luch",
-    fast: "Швидке дзеркало",
-    fast169: "Дзеркало 16:9",
-    monitor: "Вибрати екран",
-    window: "Одне вікно",
-    virtual: "Другий екран",
+
+var getReceiver = "Встановіть приймач на іншому пристрої";
+var getReceiverText = "Щоб показати там екран, тому пристрою потрібен приймач Luch. Наведіть камеру телефона на код: відкриється сторінка із застосунком для Android.";
+var appName = "Luch";
+var tagline = "Ваш екран на ТБ, проєкторі чи телефоні із затримкою, як в ігровому стримінгу";
+var receivers = "Пристрої";
+var none = "У мережі не знайдено пристроїв.";
+var notRunning = "Luch не запустився сам.";
+var mirroring = "Іде показ: натисніть, щоб зупинити";
+var busyTitle = "Показ уже йде";
+var busyText = "Зараз іде показ на: %s. Спершу зупинити його чи показувати на обох?";
+var stopAndStart = "Зупинити й почати";
+var both = "Показувати на обох";
+var cancel = "Скасувати";
+var pairTitle = "Сполучення з %s";
+var pairText = "Під час першого підключення телевізор показує код із шести цифр. Введіть його тут, далі код уже не знадобиться.";
+var pairTextTv = "Телевізор показує код. Введіть його тут, далі нічого не знадобиться.";
+var pairTextPassword = "Пристрій просить свій пароль AirPlay з його налаштувань.";
+var pairDigits = "Цифр: %d";
+var pairCodeTv = "Код з телевізора";
+var pairPassword = "Пароль AirPlay";
+var pairBtn = "Сполучити";
+var pairing = "Сполучаю…";
+var pairWrong = "Код не підійшов. ТБ показує новий: введіть його.";
+var pairFailed = "Не вдалося сполучити. Перевірте, що код ще на екрані ТБ, і запустіть показ знову.";
+var mode = "Режим";
+var size = "Розмір";
+var codec = "Відеокодек";
+var codecAuto = "Авто";
+var sound = "Звук";
+var alsoHere = "Відтворювати звук і на цьому пристрої";
+var alsoHereOff = "Вимкнено: під час показу Deck мовчить";
+var screen = "Екран";
+var dim = "Притемнювати екран Deck під час показу";
+var dimOff = "Яскравість падає до мінімуму через 4 с після закриття меню. Натисніть Steam або «···», щоб повернути її; після зупинки показу вона повертається сама";
+var installTitle = "Luch ще не встановлено";
+var installText = "Цій панелі потрібен сам Luch. Він завантажиться й налаштується просто тут, режим робочого столу не потрібен.";
+var installBtn = "Встановити Luch";
+var installing = "Встановлюю…";
+var installFailed = "Не вдалося встановити: ";
+var errDownload = "не вдалося завантажити (немає зв’язку або не відповідають ні GitHub, ні ALS)";
+var stage1 = "Завантаження";
+var stage2 = "Встановлення";
+var stage3 = "Запуск служби";
+var stage4 = "Перевірка роботи";
+var starting = "Запускаю Luch…";
+var startBtn = "Запустити Luch";
+var fast = "Швидке дзеркало";
+var fast169 = "Дзеркало 16:9";
+var monitor = "Вибрати екран";
+var window$1 = "Одне вікно";
+var virtual = "Другий екран";
+var uk = {
+	getReceiver: getReceiver,
+	getReceiverText: getReceiverText,
+	appName: appName,
+	tagline: tagline,
+	receivers: receivers,
+	none: none,
+	notRunning: notRunning,
+	mirroring: mirroring,
+	busyTitle: busyTitle,
+	busyText: busyText,
+	stopAndStart: stopAndStart,
+	both: both,
+	cancel: cancel,
+	pairTitle: pairTitle,
+	pairText: pairText,
+	pairTextTv: pairTextTv,
+	pairTextPassword: pairTextPassword,
+	pairDigits: pairDigits,
+	pairCodeTv: pairCodeTv,
+	pairPassword: pairPassword,
+	pairBtn: pairBtn,
+	pairing: pairing,
+	pairWrong: pairWrong,
+	pairFailed: pairFailed,
+	mode: mode,
+	size: size,
+	codec: codec,
+	codecAuto: codecAuto,
+	sound: sound,
+	alsoHere: alsoHere,
+	alsoHereOff: alsoHereOff,
+	screen: screen,
+	dim: dim,
+	dimOff: dimOff,
+	installTitle: installTitle,
+	installText: installText,
+	installBtn: installBtn,
+	installing: installing,
+	installFailed: installFailed,
+	errDownload: errDownload,
+	stage1: stage1,
+	stage2: stage2,
+	stage3: stage3,
+	stage4: stage4,
+	starting: starting,
+	startBtn: startBtn,
+	fast: fast,
+	fast169: fast169,
+	monitor: monitor,
+	window: window$1,
+	virtual: virtual
 };
+
+// Texts of the panel, one file per language in src/lang: English, Russian, Italian and Ukrainian; every other
+// language uses English, and so does a text a language lacks. A new language: its src/lang/<code>.json, imported and
+// listed in TABLES here, with Steam's name for it in STEAM_LANG (tests/test_i18n.py checks the files agree).
 const TABLES = { en, ru, it, uk };
 // Steam's own name for the interface language (LocalizationManager) -> the table above.
 const STEAM_LANG = { russian: "ru", italian: "it", english: "en", ukrainian: "uk" };

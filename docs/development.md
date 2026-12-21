@@ -21,6 +21,11 @@ Build: `pnpm install && pnpm build`, then copy the folder to `~/homebrew/plugins
 of the built plugin in `flatpak/deck/decky-plugin` (`main.py`, `dist/index.js`): change `main.py` or `src/` and copy
 both there (CI fails otherwise).
 
+The panel's texts are in `src/lang/<code>.json`, one file per language (English, Russian, Italian, Ukrainian);
+English is the source and the fallback. A new language is its JSON file plus one import, its entry in `TABLES` and
+Steam's name for it in `STEAM_LANG` (`src/i18n.ts`); `tests/test_i18n.py` checks that every file has English's keys
+with the same `%s` and `%d`, and that every key the code asks for is there.
+
 `luchd` with `MirrorSized`, `Sources` and `LocalAudio` (D-Bus, luch-linux `docs/dbus.md`) gives the full panel; an
 older `luchd` works with a fixed 1080p and the modes it has. The fast mode on a sandboxed `luchd` (Flatpak) needs the
 helper this plugin starts (`luch-kms --serve`): root's copy in `/var/lib/luch/helper`, which this plugin (or
