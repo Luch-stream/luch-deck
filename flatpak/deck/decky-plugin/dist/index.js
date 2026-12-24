@@ -202,6 +202,8 @@ var fast169$3 = "Mirror 16:9";
 var monitor$3 = "Pick a screen";
 var window$4 = "One window";
 var virtual$3 = "Second screen";
+var deckyOldUpdating$3 = "The Decky part of Luch (this panel and the fast mode) is older than Luch itself: it is being updated, and Decky restarts in a minute. The other modes work meanwhile.";
+var deckyOldReinstall$3 = "The Decky part of Luch (this panel and the fast mode) is older than Luch itself, and the fast mode may not start. In Desktop Mode open the Luch shortcut on the desktop and choose Reinstall.";
 var en = {
 	getReceiver: getReceiver$3,
 	getReceiverText: getReceiverText$3,
@@ -253,7 +255,9 @@ var en = {
 	fast169: fast169$3,
 	monitor: monitor$3,
 	window: window$4,
-	virtual: virtual$3
+	virtual: virtual$3,
+	deckyOldUpdating: deckyOldUpdating$3,
+	deckyOldReinstall: deckyOldReinstall$3
 };
 
 var getReceiver$2 = "Installa il ricevitore sull'altro dispositivo";
@@ -307,6 +311,8 @@ var fast169$2 = "Specchio 16:9";
 var monitor$2 = "Scegli uno schermo";
 var window$3 = "Una finestra";
 var virtual$2 = "Secondo schermo";
+var deckyOldUpdating$2 = "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch: si sta aggiornando, Decky si riavvia tra un minuto. Le altre modalità funzionano intanto.";
+var deckyOldReinstall$2 = "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch, e la modalità veloce potrebbe non partire. In modalità desktop apri il collegamento Luch sul desktop e scegli Reinstalla.";
 var it = {
 	getReceiver: getReceiver$2,
 	getReceiverText: getReceiverText$2,
@@ -358,7 +364,9 @@ var it = {
 	fast169: fast169$2,
 	monitor: monitor$2,
 	window: window$3,
-	virtual: virtual$2
+	virtual: virtual$2,
+	deckyOldUpdating: deckyOldUpdating$2,
+	deckyOldReinstall: deckyOldReinstall$2
 };
 
 var getReceiver$1 = "Нужен приёмник на устройстве";
@@ -412,6 +420,8 @@ var fast169$1 = "Зеркало 16:9";
 var monitor$1 = "Выбор экрана";
 var window$2 = "Одно окно";
 var virtual$1 = "Второй экран";
+var deckyOldUpdating$1 = "Часть Луча в Decky (эта панель и быстрый режим) старше самого Луча: она обновляется, Decky перезапустится через минуту. Остальные режимы работают и сейчас.";
+var deckyOldReinstall$1 = "Часть Луча в Decky (эта панель и быстрый режим) старше самого Луча, и быстрый режим может не запуститься. В режиме рабочего стола откройте ярлык «Луч» на рабочем столе и выберите «Переустановить».";
 var ru = {
 	getReceiver: getReceiver$1,
 	getReceiverText: getReceiverText$1,
@@ -463,7 +473,9 @@ var ru = {
 	fast169: fast169$1,
 	monitor: monitor$1,
 	window: window$2,
-	virtual: virtual$1
+	virtual: virtual$1,
+	deckyOldUpdating: deckyOldUpdating$1,
+	deckyOldReinstall: deckyOldReinstall$1
 };
 
 var getReceiver = "Встановіть приймач на іншому пристрої";
@@ -517,6 +529,8 @@ var fast169 = "Дзеркало 16:9";
 var monitor = "Вибрати екран";
 var window$1 = "Одне вікно";
 var virtual = "Другий екран";
+var deckyOldUpdating = "Частина Luch у Decky (ця панель і швидкий режим) старіша за сам Luch: вона оновлюється, Decky перезапуститься за хвилину. Інші режими працюють і зараз.";
+var deckyOldReinstall = "Частина Luch у Decky (ця панель і швидкий режим) старіша за сам Luch, і швидкий режим може не запуститися. У режимі робочого столу відкрийте ярлик «Luch» на робочому столі й виберіть «Перевстановити».";
 var uk = {
 	getReceiver: getReceiver,
 	getReceiverText: getReceiverText,
@@ -568,7 +582,9 @@ var uk = {
 	fast169: fast169,
 	monitor: monitor,
 	window: window$1,
-	virtual: virtual
+	virtual: virtual,
+	deckyOldUpdating: deckyOldUpdating,
+	deckyOldReinstall: deckyOldReinstall
 };
 
 // Texts of the panel, one file per language in src/lang: English, Russian, Italian and Ukrainian; every other
@@ -765,6 +781,7 @@ const qrPath = (rows) => {
 // platform's tray and menu bar.
 const Icon = ({ id, size = "1em" }) => (window.SP_REACT.createElement("svg", { width: size, height: size, viewBox: "0 0 16 16", fill: "currentColor", style: { flexShrink: 0 } }, (ICON_PATHS[id] ?? []).map(([d, a], i) => (window.SP_REACT.createElement("path", { key: i, d: d, fillOpacity: a < 1 ? a : undefined })))));
 const LuchIcon = () => window.SP_REACT.createElement(Icon, { id: "tray-idle" });
+const oldText = (old) => (old === "reinstall" ? t("deckyOldReinstall") : t("deckyOldUpdating"));
 const state = callable("state");
 const choose = callable("choose");
 const start = callable("start");
@@ -845,6 +862,8 @@ function Content() {
         const res = await start(r.id, r.source, r.size);
         if (res?.pair)
             DFL.showModal(window.SP_REACT.createElement(PairModal, { r: r, rule: res.rule, done: refresh }));
+        else if (res?.decky_old)
+            toaster.toast({ title: r.name, body: oldText(res.decky_old) });
         else if (res?.error)
             toaster.toast({ title: r.name, body: res.error });
         refresh();
@@ -882,6 +901,7 @@ function Content() {
     }
     return (window.SP_REACT.createElement(window.SP_REACT.Fragment, null,
         window.SP_REACT.createElement(DFL.PanelSection, { title: t("receivers") },
+            s.decky_old && window.SP_REACT.createElement(Gap, { below: 12, size: 12 }, oldText(s.decky_old)),
             s.receivers.length === 0 && window.SP_REACT.createElement(Gap, null, t("none")),
             s.receivers.map((r) => (window.SP_REACT.createElement("div", { key: r.id, style: { paddingBottom: 14 } },
                 window.SP_REACT.createElement(DFL.PanelSectionRow, null,

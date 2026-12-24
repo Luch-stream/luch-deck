@@ -49,5 +49,7 @@
   "fast169": "Specchio 16:9",
   "monitor": "Scegli uno schermo",
   "window": "Una finestra",
-  "virtual": "Secondo schermo"
+  "virtual": "Secondo schermo",
+  "deckyOldUpdating": "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch: si sta aggiornando, Decky si riavvia tra un minuto. Le altre modalità funzionano intanto.",
+  "deckyOldReinstall": "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch, e la modalità veloce potrebbe non partire. In modalità desktop apri il collegamento Luch sul desktop e scegli Reinstalla."
 }

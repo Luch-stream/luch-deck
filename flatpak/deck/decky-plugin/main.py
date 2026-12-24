@@ -44,6 +44,16 @@ _helper = None
 _dimmer_task = None
 _refreshing = False
 
+# The self-heal luch-setup sets up (root's, deckyheal/): its timer runs it at boot and every 15 minutes, and it brings
+# this plugin and the helper along when the Flatpak changes. HEAL_CONF says luch-setup set this Deck up.
+ROOT_SCRIPT = os.path.join(STORE, "luch-deck-root.sh")
+HEAL_CONF = "/etc/luch/heal.conf"
+HEAL_TIMER = "/etc/systemd/system/luch-deckyheal.timer"
+HEAL_SERVICE = "/etc/systemd/system/luch-deckyheal.service"
+HEAL_EVERY = 900            # at most one heal started from here per 15 minutes
+_healed_at = 0.0
+_user_commit_cache = (0.0, "")
+
 # Luch itself (luchd, luch-kms) is a Flatpak. A plugin from the Decky store brings only this panel, so the panel can fetch
 # and set up the rest itself, from the same release the installer on the Luch site uses (GitHub first, ALS after it).
 APP_ID = "toxblh.luch.Luch"
@@ -315,6 +325,87 @@ async def _refresh_root():
         _refreshing = False
 
 
+def _root_release():
+    """{"commit": ..., "seen": ...}: the release root installed last (luch-deck-root.sh's release file), and the build of
+    the user's Flatpak it saw and left alone (not the published release: a developer's). Empty when not root's alone."""
+    path = os.path.join(STORE, "release")
+    out = {}
+    if not _trusted(path):
+        return out
+    with open(path, encoding="ascii", errors="replace") as f:
+        for line in f.read(65536).splitlines():
+            k, _, v = line.partition("=")
+            if k in ("commit", "seen") and re.fullmatch(r"[0-9a-f]{64}", v):
+                out[k] = v
+    return out
+
+
+def _user_commit():
+    """The commit of the user's Flatpak (only compared with root's: nothing is taken from it), asked at most every 30 s."""
+    global _user_commit_cache
+    at, commit = _user_commit_cache
+    if time.monotonic() - at < 30:
+        return commit
+    try:
+        r = _as_user("flatpak", "info", "--user", "-c", APP_ID, timeout=20)
+        commit = r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        commit = ""
+    if not re.fullmatch(r"[0-9a-f]{64}", commit):
+        commit = ""
+    _user_commit_cache = (time.monotonic(), commit)
+    return commit
+
+
+def _decky_old():
+    """Whether this plugin and the fast-mode helper are older than the Luch Flatpak (an update of the Flatpak alone:
+    luchd then asks the helper for what it cannot do, and the fast mode does not start). "" when they are the same
+    release (or the Flatpak is a build root saw and left alone); "updating" when the self-heal is there to bring them
+    along (at its next run, or now: _kick_heal); "reinstall" when only the Install Luch shortcut can (no self-heal)."""
+    if not _installed():
+        return ""
+    user = _user_commit()
+    if not user:
+        return ""
+    rel = _root_release()
+    if user in (rel.get("commit"), rel.get("seen")):
+        return ""
+    return "updating" if os.path.isfile(HEAL_SERVICE) and _trusted(ROOT_SCRIPT) else "reinstall"
+
+
+def _heal_check():
+    """The self-heal's timer gone on a Deck luch-setup set up (seen: the service and its timers.target.wants link left,
+    no heal for days): root's script puts it back from root's store. Then, when the Flatpak is newer than this plugin,
+    the heal is started now instead of at its next run. Never during a show (the heal restarts Decky Loader)."""
+    if os.path.isfile(HEAL_CONF) and not os.path.isfile(HEAL_TIMER) and _trusted(ROOT_SCRIPT):
+        r = subprocess.run(["bash", ROOT_SCRIPT, "units"], env=_sys_env(), capture_output=True, text=True, timeout=120)
+        if r.returncode == 0:
+            decky.logger.info("the self-heal's timer was missing: put back")
+        else:
+            decky.logger.error("the self-heal's timer is missing and was not put back: " + r.stderr.strip()[-200:])
+    if _decky_old() == "updating":
+        _kick_heal()
+
+
+def _kick_heal():
+    """Starts the self-heal now (it takes the release, puts this plugin and the helper in, restarts Decky Loader): at
+    most once per HEAL_EVERY, and not while a show runs (the heal postpones then anyway)."""
+    global _healed_at
+    if time.monotonic() - _healed_at < HEAL_EVERY and _healed_at:
+        return False
+    try:
+        if _mirroring():
+            return False
+    except Exception:
+        pass
+    _healed_at = time.monotonic()
+    r = subprocess.run(["systemctl", "start", "--no-block", "luch-deckyheal.service"], env=_sys_env(),
+                       capture_output=True, text=True, timeout=30)
+    decky.logger.info("the Flatpak is newer than the Decky part: the self-heal started" if r.returncode == 0
+                      else "the self-heal did not start: " + r.stderr.strip()[-200:])
+    return r.returncode == 0
+
+
 def _ssl_context():
     """Decky's own Python has no CA bundle of its own: use the system's (SteamOS keeps it under /etc/ssl)."""
     for path in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt"):
@@ -454,6 +545,10 @@ async def _run_install():
         else:
             raise RuntimeError("luchd does not answer")
         _inst.update(done=True)
+        # The plugin in Decky is the self-heal's to replace (it restarts Decky Loader): it takes the release just
+        # installed for root and puts this panel and the helper in at once, when luch-setup set it up.
+        if os.path.isfile(HEAL_SERVICE):
+            await asyncio.to_thread(_kick_heal)
     except Exception as e:
         decky.logger.error(f"install: {e}")
         _inst["error"] = str(e)
@@ -703,8 +798,12 @@ class Plugin:
                 "size": choice.get("size", "1920x1080"),
                 "codec": _codec(rid, choice),
             })
+        try:
+            old = await asyncio.to_thread(_decky_old)
+        except Exception:
+            old = ""
         return {"up": True, "receivers": receivers, "sources": sources, "sizes": SIZES, "local_audio": local_audio,
-                "dim_screen": saved.get("dim_screen", False)}
+                "dim_screen": saved.get("dim_screen", False), "decky_old": old}
 
     async def install_luch(self):
         """Fetch Luch (a Flatpak), set the service up and start it: what the installer on the site does, from the panel."""
@@ -750,6 +849,10 @@ class Plugin:
                 return {"pair": True, "rule": code_rule(_pairing_state(rid))}
             if "MirrorSized" not in str(e) and "UnknownMethod" not in str(e):
                 decky.logger.info(f"start: {e}")
+                # An older Decky part than the Flatpak: that, not luchd's words, is what to fix (the panel says how).
+                old = await asyncio.to_thread(_decky_old)
+                if old and source.startswith("fast"):
+                    return {"error": str(e), "decky_old": old}
                 return {"error": str(e)}
             _call("Mirror", "ss", rid, source)  # an older luchd without MirrorSized: 1920x1080
         return {}
@@ -794,6 +897,10 @@ class Plugin:
         if _installed():
             if not await asyncio.to_thread(_ensure_helper):
                 asyncio.create_task(_refresh_root())
+            try:
+                await asyncio.to_thread(_heal_check)
+            except Exception as e:
+                decky.logger.error(f"self-heal: {e}")
             # luchd normally starts with the session; if it has not (the plugin was reloaded early), start it
             await asyncio.to_thread(_as_user, "systemctl", "--user", "start", "luchd-flatpak.service")
         _start_helper()

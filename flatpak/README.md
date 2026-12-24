@@ -36,6 +36,18 @@ Moving the pin: change `commit:` in the manifest (a luch-linux commit on `main`,
    (luch-linux's `packaging/plasmoid`), and `luchd` as a service of the session.
 4. Open the widget in the tray (Desktop Mode) or the Decky tab in Game Mode.
 
+Over SSH (no screen for kdialog or the password window) it works in the terminal: run it with one, `ssh -t deck@<the
+Deck> 'curl -fsSL https://github.com/Luch-stream/luch-linux/releases/download/deck-latest/install.sh | bash'` (add
+`-s -- --yes` to reinstall without the question, `-s -- --remove` to remove). `install.sh` asks about an install already
+there in the terminal, and `luch-setup` reads the password there and hands it to `sudo` instead of pkexec's window.
+Without a terminal both stop, saying so, with a non-zero exit.
+
+When only the Flatpak is updated (by hand, or `flatpak install` of a newer `luch.flatpak`), the plugin and the
+fast-mode helper must follow: the self-heal does it at its next run, and the plugin starts it at once when it sees the
+Flatpak is newer than root's copy, and says so in the panel until then. A self-heal timer that went missing (seen on a
+Deck: the service and its `timers.target.wants` link left, no heal for days) is put back by the heal itself, by the
+plugin, and by every release root installs (`luch-deck-root.sh units`).
+
 `luch-setup --remove` takes it all away. Release files (`luch.flatpak`, `luch.flatpak.sha256`, `install.sh`) are published
 as the `deck-latest` release.
 

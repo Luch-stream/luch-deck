@@ -49,5 +49,7 @@
   "fast169": "Mirror 16:9",
   "monitor": "Pick a screen",
   "window": "One window",
-  "virtual": "Second screen"
+  "virtual": "Second screen",
+  "deckyOldUpdating": "The Decky part of Luch (this panel and the fast mode) is older than Luch itself: it is being updated, and Decky restarts in a minute. The other modes work meanwhile.",
+  "deckyOldReinstall": "The Decky part of Luch (this panel and the fast mode) is older than Luch itself, and the fast mode may not start. In Desktop Mode open the Luch shortcut on the desktop and choose Reinstall."
 }

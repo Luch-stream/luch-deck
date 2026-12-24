@@ -142,6 +142,14 @@ if [ -n "$installed" ] && { [ ! -x "$ROOT" ] || [ "$(stat -c %u "$ROOT")" != 0 ]
     fi
 fi
 
+# 1c. The heal's own timer: gone (the service and the timers.target.wants link left, seen on a Deck, so no heal ran for
+#     days) or off, it is put back from root's store. Whatever started this run (boot, Decky's plugin) brings it back.
+if [ -x "$ROOT" ] && [ "$(stat -c %u "$ROOT")" = 0 ] && { [ ! -f /etc/systemd/system/luch-deckyheal.timer ] ||
+    ! systemctl is-enabled --quiet luch-deckyheal.timer 2>/dev/null; }; then
+    say "the self-heal's timer was missing or off, putting it back"
+    "$ROOT" units || say "the timer was not put back (journal above)"
+fi
+
 # 2. A new release: the user's Flatpak is not the commit root installed last (the user's Flatpak is only a sign here).
 #    luch-deck-root.sh downloads the release, checks its SHA-256 and takes the helper, the plugin and these scripts from
 #    it. Not while a show runs (the helper and Decky Loader restart): the next run does it.
