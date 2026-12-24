@@ -640,6 +640,33 @@ class TheDeckyPartBehindTheFlatpak(Base):
             self.assertNotIn("decky_old", got)
 
 
+class TheGamesLayer(Base):
+    def register(self, home):
+        def as_user(*args, **kw):
+            return main.subprocess.run(args, capture_output=True, text=True)
+        with mock.patch.object(main, "HOME", str(home)), mock.patch.object(main, "_as_user", side_effect=as_user):
+            main._vkcap_register()
+
+    def test_the_loader_is_told_of_the_flatpaks_library_by_its_whole_path(self):
+        home = self.dir / "home folder"
+        files = home / main.VKCAP
+        files.mkdir(parents=True)
+        (files / "libluch_vkcap.so").write_text("lib")
+        (files / main.VKCAP_MANIFEST).write_text(
+            '{"layer": {"library_path": "libluch_vkcap.so", "enable_environment": {"LUCH_VKCAPTURE": "1"}}}')
+        self.register(home)
+        self.register(home)  # again at every start: the same
+        got = list((home / ".local/share/vulkan/implicit_layer.d").iterdir())
+        self.assertEqual([f.name for f in got], [main.VKCAP_MANIFEST])
+        layer = main.json.loads(got[0].read_text())["layer"]
+        self.assertEqual(layer["library_path"], str(files / "libluch_vkcap.so"))
+        self.assertEqual(layer["enable_environment"], {"LUCH_VKCAPTURE": "1"})
+
+    def test_a_flatpak_without_the_layer_registers_nothing(self):
+        self.register(self.dir)
+        self.assertFalse((self.dir / ".local/share/vulkan").exists())
+
+
 class Packaged(unittest.TestCase):
     def test_the_flatpak_carries_this_backend(self):
         packaged = HERE.parent / "flatpak/deck/decky-plugin/main.py"

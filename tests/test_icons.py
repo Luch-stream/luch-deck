@@ -29,7 +29,7 @@ class Icons(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "node")
     def test_the_rules_are_the_parity_tables(self):
-        r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "--test", str(ROOT / "tests" / "icons.test.mjs")],
+        r = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "--test", str(ROOT / "tests" / "icons.test.mjs"), str(ROOT / "tests" / "capture.test.mjs")],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 

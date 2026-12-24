@@ -146,6 +146,27 @@ def _as_user(*args, timeout=60, input=None):
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=_sys_env(), input=input)
 
 
+VKCAP = ".local/share/flatpak/app/" + APP_ID + "/current/active/files/share/luch/vkcap"
+VKCAP_MANIFEST = "luch_vkcap.x86_64.json"
+
+
+def _vkcap_there():
+    return os.path.isfile(os.path.join(HOME, VKCAP, "libluch_vkcap.so"))
+
+
+def _vkcap_register():
+    """Tells the Vulkan loader of the layer that takes a game's frames from the game itself: its manifest in the user's
+    folder, naming the Flatpak's library by its whole path. It loads only into a game started with LUCH_VKCAPTURE=1.
+    Read and written as the user, whose folders both are: root follows no path there."""
+    if not _vkcap_there():
+        return
+    r = _as_user("sh", "-c", 'set -e; mkdir -p "$2"; '
+                 'sed "s|\\"libluch_vkcap.so\\"|\\"$1/libluch_vkcap.so\\"|" "$1/$3" > "$2/$3.new"; mv "$2/$3.new" "$2/$3"',
+                 "sh", os.path.join(HOME, VKCAP), os.path.join(HOME, ".local/share/vulkan/implicit_layer.d"), VKCAP_MANIFEST)
+    if r.returncode != 0:
+        decky.logger.error(f"the games' layer: {r.stderr.strip()}")
+
+
 def _installed():
     return os.path.isdir(os.path.join(HOME, ".local/share/flatpak/app", APP_ID))
 
@@ -803,7 +824,9 @@ class Plugin:
         except Exception:
             old = ""
         return {"up": True, "receivers": receivers, "sources": sources, "sizes": SIZES, "local_audio": local_audio,
-                "dim_screen": saved.get("dim_screen", False), "decky_old": old}
+                "dim_screen": saved.get("dim_screen", False), "decky_old": old,
+                # Only Game Mode's gamescope tells when a game has the screen to itself: the panel lives there.
+                "game_frames": _vkcap_there()}
 
     async def install_luch(self):
         """Fetch Luch (a Flatpak), set the service up and start it: what the installer on the site does, from the panel."""
@@ -901,6 +924,10 @@ class Plugin:
                 await asyncio.to_thread(_heal_check)
             except Exception as e:
                 decky.logger.error(f"self-heal: {e}")
+            try:
+                await asyncio.to_thread(_vkcap_register)
+            except Exception as e:
+                decky.logger.error(f"the games' layer: {e}")
             # luchd normally starts with the session; if it has not (the plugin was reloaded early), start it
             await asyncio.to_thread(_as_user, "systemctl", "--user", "start", "luchd-flatpak.service")
         _start_helper()

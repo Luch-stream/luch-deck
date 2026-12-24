@@ -8,6 +8,7 @@ import {
   PanelSection,
   PanelSectionRow,
   ProgressBar,
+  Router,
   TextField,
   ToggleField,
   showModal,
@@ -16,6 +17,7 @@ import {
 import { callable, definePlugin, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 import { cleanCode, SIX, type Rule } from "./code";
+import { captures, withCapture } from "./capture";
 import { rowIcon } from "./icons";
 import { ICON_PATHS } from "./iconPaths";
 
@@ -57,6 +59,8 @@ type State = {
   // this panel and the fast-mode helper are older than the Luch Flatpak: "updating" (the self-heal brings them) or
   // "reinstall" (only the Install Luch shortcut can)
   decky_old?: "" | "updating" | "reinstall";
+  // the Vulkan layer that takes a game's frames from the game itself is there
+  game_frames?: boolean;
 };
 
 const oldText = (old?: string) => (old === "reinstall" ? t("deckyOldReinstall") : t("deckyOldUpdating"));
@@ -142,6 +146,41 @@ function PairModal({ r, rule: first, closeModal, done }: {
         <DialogButton onClick={closeModal}>{t("cancel")}</DialogButton>
       </Focusable>
     </ModalRoot>
+  );
+}
+
+// The game on the screen, its launch options by Steam's own interface: no keyboard needed for Luch's layer.
+declare const SteamClient: any;
+
+function GameFrames() {
+  const game = Router.MainRunningApp;
+  const id = Number(game?.appid ?? 0);
+  const [options, setOptions] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
+  useEffect(() => {
+    setOptions(null);
+    setChanged(false);
+    if (!id) return;
+    const h = SteamClient.Apps.RegisterForAppDetails(id, (d: any) => setOptions(d?.strLaunchOptions ?? ""));
+    return () => h.unregister();
+  }, [id]);
+  if (!id || options === null) return null;
+  return (
+    <PanelSection title={game!.display_name}>
+      <PanelSectionRow>
+        <ToggleField
+          label={t("gameFrames")}
+          description={t(changed ? "gameFramesRestart" : "gameFramesText")}
+          checked={captures(options)}
+          onChange={(on) => {
+            const next = withCapture(options, on);
+            SteamClient.Apps.SetAppLaunchOptions(id, next);
+            setOptions(next);
+            setChanged(true);
+          }}
+        />
+      </PanelSectionRow>
+    </PanelSection>
   );
 }
 
@@ -354,6 +393,7 @@ function Content() {
           </>
         )}
       </PanelSection>
+      {s.game_frames && <GameFrames />}
       <PanelSection title={t("sound")}>
         <PanelSectionRow>
           <ToggleField

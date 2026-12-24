@@ -90,6 +90,7 @@ case "${1:-}" in
             systemctl disable --now luch-deckyheal.timer 2>/dev/null; rm -rf /etc/systemd/system/luch-deckyheal.service /etc/systemd/system/luch-deckyheal.timer /etc/luch /var/lib/luch; systemctl daemon-reload; runuser -u "$1" -- rm -rf -- "$2" 2>/dev/null; systemctl restart plugin_loader; fi' sh "$(id -un)" "$PLUGIN_DIR" || true
         host sh -c "systemctl --user disable --now luchd-flatpak.service 2>/dev/null; rm -f '$UNIT'; systemctl --user daemon-reload
             rm -rf \$HOME/.local/share/plasma/plasmoids/toxblh.luch.panel
+            rm -f \$HOME/.local/share/vulkan/implicit_layer.d/luch_vkcap.x86_64.json
             qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'for (var p of panels()) for (var w of p.widgets()) if (w.type==\"org.kde.plasma.systemtray\") { w.currentConfigGroup=[\"General\"]; [\"extraItems\",\"shownItems\",\"hiddenItems\"].forEach(function(k){ var a=w.readConfig(k).toString().split(\",\").filter(function(i){ return i!=\"toxblh.luch.panel\" && i!=\"toxblh.luch.Luch\" && i!=\"toxblh.luch.Luch.desktop\" }); w.writeConfig(k, a.join(\",\")) }); w.reloadConfig() }' >/dev/null 2>&1; true"
         echo "Luch removed (the Flatpak stays: flatpak uninstall toxblh.luch.Luch)"
         exit 0 ;;

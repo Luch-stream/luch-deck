@@ -36,6 +36,23 @@ function cleanCode(text, rule) {
     return /^[0-9]+$/.test(digits) && digits.length >= rule.min && digits.length <= rule.max ? digits : null;
 }
 
+// A game's launch options with and without Luch's Vulkan layer (luch-linux's luch-vkcap): the word in front that turns
+// the layer on, everything the person wrote there kept as it was.
+const WORD = "LUCH_VKCAPTURE=1";
+const parts = (options) => options.trim().split(/\s+/).filter(Boolean);
+const captures = (options) => parts(options).includes(WORD);
+function withCapture(options, on) {
+    const now = options.trim();
+    if (on === captures(now))
+        return now;
+    if (on) {
+        // Without %command% Steam hands the options to the game as its arguments: they go after it then.
+        return now.includes("%command%") ? `${WORD} ${now}` : `${WORD} %command%${now ? " " + now : ""}`;
+    }
+    const rest = now.replace(new RegExp(`(^|\\s)${WORD}(?=\\s|$)\\s*`, "g"), "$1").trim();
+    return rest === "%command%" ? "" : rest;
+}
+
 // Which of Luch's icons a thing is (luch-parity spec/icons.json, as every platform; tests/icons.test.mjs). Their
 // drawings are src/iconPaths.ts, made from the copies in assets/icons.
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -204,6 +221,9 @@ var window$4 = "One window";
 var virtual$3 = "Second screen";
 var deckyOldUpdating$3 = "The Decky part of Luch (this panel and the fast mode) is older than Luch itself: it is being updated, and Decky restarts in a minute. The other modes work meanwhile.";
 var deckyOldReinstall$3 = "The Decky part of Luch (this panel and the fast mode) is older than Luch itself, and the fast mode may not start. In Desktop Mode open the Luch shortcut on the desktop and choose Reinstall.";
+var gameFrames$3 = "Frames straight from this game";
+var gameFramesText$3 = "A few milliseconds less delay in fast mirroring: a frame goes out before it is on the Deck's own screen. Steam's menu over the game is still shown. Not for online games with anti-cheat.";
+var gameFramesRestart$3 = "Restart the game for this to take effect.";
 var en = {
 	getReceiver: getReceiver$3,
 	getReceiverText: getReceiverText$3,
@@ -257,7 +277,10 @@ var en = {
 	window: window$4,
 	virtual: virtual$3,
 	deckyOldUpdating: deckyOldUpdating$3,
-	deckyOldReinstall: deckyOldReinstall$3
+	deckyOldReinstall: deckyOldReinstall$3,
+	gameFrames: gameFrames$3,
+	gameFramesText: gameFramesText$3,
+	gameFramesRestart: gameFramesRestart$3
 };
 
 var getReceiver$2 = "Installa il ricevitore sull'altro dispositivo";
@@ -313,6 +336,9 @@ var window$3 = "Una finestra";
 var virtual$2 = "Secondo schermo";
 var deckyOldUpdating$2 = "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch: si sta aggiornando, Decky si riavvia tra un minuto. Le altre modalità funzionano intanto.";
 var deckyOldReinstall$2 = "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch, e la modalità veloce potrebbe non partire. In modalità desktop apri il collegamento Luch sul desktop e scegli Reinstalla.";
+var gameFrames$2 = "Fotogrammi direttamente da questo gioco";
+var gameFramesText$2 = "Qualche millisecondo di ritardo in meno nel mirroring veloce: il fotogramma parte prima di apparire sullo schermo del Deck. Il menu di Steam sopra il gioco resta visibile. Non per i giochi online con anti-cheat.";
+var gameFramesRestart$2 = "Riavvia il gioco perché abbia effetto.";
 var it = {
 	getReceiver: getReceiver$2,
 	getReceiverText: getReceiverText$2,
@@ -366,7 +392,10 @@ var it = {
 	window: window$3,
 	virtual: virtual$2,
 	deckyOldUpdating: deckyOldUpdating$2,
-	deckyOldReinstall: deckyOldReinstall$2
+	deckyOldReinstall: deckyOldReinstall$2,
+	gameFrames: gameFrames$2,
+	gameFramesText: gameFramesText$2,
+	gameFramesRestart: gameFramesRestart$2
 };
 
 var getReceiver$1 = "Нужен приёмник на устройстве";
@@ -422,6 +451,9 @@ var window$2 = "Одно окно";
 var virtual$1 = "Второй экран";
 var deckyOldUpdating$1 = "Часть Луча в Decky (эта панель и быстрый режим) старше самого Луча: она обновляется, Decky перезапустится через минуту. Остальные режимы работают и сейчас.";
 var deckyOldReinstall$1 = "Часть Луча в Decky (эта панель и быстрый режим) старше самого Луча, и быстрый режим может не запуститься. В режиме рабочего стола откройте ярлык «Луч» на рабочем столе и выберите «Переустановить».";
+var gameFrames$1 = "Кадры прямо из этой игры";
+var gameFramesText$1 = "Задержка быстрого зеркала меньше на несколько миллисекунд: кадр уходит раньше, чем появится на экране Deck. Меню Steam поверх игры по-прежнему видно. Не включайте в сетевых играх с античитом.";
+var gameFramesRestart$1 = "Подействует после перезапуска игры.";
 var ru = {
 	getReceiver: getReceiver$1,
 	getReceiverText: getReceiverText$1,
@@ -475,7 +507,10 @@ var ru = {
 	window: window$2,
 	virtual: virtual$1,
 	deckyOldUpdating: deckyOldUpdating$1,
-	deckyOldReinstall: deckyOldReinstall$1
+	deckyOldReinstall: deckyOldReinstall$1,
+	gameFrames: gameFrames$1,
+	gameFramesText: gameFramesText$1,
+	gameFramesRestart: gameFramesRestart$1
 };
 
 var getReceiver = "Встановіть приймач на іншому пристрої";
@@ -531,6 +566,9 @@ var window$1 = "Одне вікно";
 var virtual = "Другий екран";
 var deckyOldUpdating = "Частина Luch у Decky (ця панель і швидкий режим) старіша за сам Luch: вона оновлюється, Decky перезапуститься за хвилину. Інші режими працюють і зараз.";
 var deckyOldReinstall = "Частина Luch у Decky (ця панель і швидкий режим) старіша за сам Luch, і швидкий режим може не запуститися. У режимі робочого столу відкрийте ярлик «Luch» на робочому столі й виберіть «Перевстановити».";
+var gameFrames = "Кадри просто з цієї гри";
+var gameFramesText = "Затримка швидкого дзеркала менша на кілька мілісекунд: кадр іде раніше, ніж з'явиться на екрані Deck. Меню Steam поверх гри, як і раніше, видно. Не вмикайте в мережевих іграх з античитом.";
+var gameFramesRestart = "Подіє після перезапуску гри.";
 var uk = {
 	getReceiver: getReceiver,
 	getReceiverText: getReceiverText,
@@ -584,7 +622,10 @@ var uk = {
 	window: window$1,
 	virtual: virtual,
 	deckyOldUpdating: deckyOldUpdating,
-	deckyOldReinstall: deckyOldReinstall
+	deckyOldReinstall: deckyOldReinstall,
+	gameFrames: gameFrames,
+	gameFramesText: gameFramesText,
+	gameFramesRestart: gameFramesRestart
 };
 
 // Texts of the panel, one file per language in src/lang: English, Russian, Italian and Ukrainian; every other
@@ -841,6 +882,30 @@ function PairModal({ r, rule: first, closeModal, done }) {
             window.SP_REACT.createElement(DFL.DialogButton, { disabled: busy || taken === null, onClick: submit }, busy ? t("pairing") : t("pairBtn")),
             window.SP_REACT.createElement(DFL.DialogButton, { onClick: closeModal }, t("cancel")))));
 }
+function GameFrames() {
+    const game = DFL.Router.MainRunningApp;
+    const id = Number(game?.appid ?? 0);
+    const [options, setOptions] = SP_REACT.useState(null);
+    const [changed, setChanged] = SP_REACT.useState(false);
+    SP_REACT.useEffect(() => {
+        setOptions(null);
+        setChanged(false);
+        if (!id)
+            return;
+        const h = SteamClient.Apps.RegisterForAppDetails(id, (d) => setOptions(d?.strLaunchOptions ?? ""));
+        return () => h.unregister();
+    }, [id]);
+    if (!id || options === null)
+        return null;
+    return (window.SP_REACT.createElement(DFL.PanelSection, { title: game.display_name },
+        window.SP_REACT.createElement(DFL.PanelSectionRow, null,
+            window.SP_REACT.createElement(DFL.ToggleField, { label: t("gameFrames"), description: t(changed ? "gameFramesRestart" : "gameFramesText"), checked: captures(options), onChange: (on) => {
+                    const next = withCapture(options, on);
+                    SteamClient.Apps.SetAppLaunchOptions(id, next);
+                    setOptions(next);
+                    setChanged(true);
+                } }))));
+}
 function Content() {
     const [s, setS] = SP_REACT.useState({ up: false, receivers: [] });
     // luchd takes a few seconds after a start or an install: a loading bar first, the hint only when it does not come up
@@ -960,6 +1025,7 @@ function Content() {
                         window.SP_REACT.createElement("svg", { width: "124", height: "124", viewBox: "-4 -4 41 41", shapeRendering: "crispEdges", style: { background: "#fff", borderRadius: 6 } },
                             window.SP_REACT.createElement("path", { d: qrPath(qrFor(lang).rows), fill: "#000" })))),
                 window.SP_REACT.createElement(Gap, { below: 4, size: 11, dim: true }, qrFor(lang).url.replace("https://", ""))))),
+        s.game_frames && window.SP_REACT.createElement(GameFrames, null),
         window.SP_REACT.createElement(DFL.PanelSection, { title: t("sound") },
             window.SP_REACT.createElement(DFL.PanelSectionRow, null,
                 window.SP_REACT.createElement(DFL.ToggleField, { label: t("alsoHere"), description: t("alsoHereOff"), checked: s.local_audio ?? true, onChange: async (on) => {

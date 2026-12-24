@@ -51,5 +51,8 @@
   "window": "One window",
   "virtual": "Second screen",
   "deckyOldUpdating": "The Decky part of Luch (this panel and the fast mode) is older than Luch itself: it is being updated, and Decky restarts in a minute. The other modes work meanwhile.",
-  "deckyOldReinstall": "The Decky part of Luch (this panel and the fast mode) is older than Luch itself, and the fast mode may not start. In Desktop Mode open the Luch shortcut on the desktop and choose Reinstall."
+  "deckyOldReinstall": "The Decky part of Luch (this panel and the fast mode) is older than Luch itself, and the fast mode may not start. In Desktop Mode open the Luch shortcut on the desktop and choose Reinstall.",
+  "gameFrames": "Frames straight from this game",
+  "gameFramesText": "A few milliseconds less delay in fast mirroring: a frame goes out before it is on the Deck's own screen. Steam's menu over the game is still shown. Not for online games with anti-cheat.",
+  "gameFramesRestart": "Restart the game for this to take effect."
 }

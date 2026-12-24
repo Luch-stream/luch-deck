@@ -16,6 +16,10 @@ says() { has "$1" && { grep -qaF -- "$2" "$files/$1" || no "/app/$1 does not say
 says share/luch/plasmoid/metadata.json '"Id": "toxblh.luch.panel"'
 has share/luch/plasmoid/contents/ui/main.qml
 
+# The games' Vulkan layer and the manifest the Decky plugin registers.
+says share/luch/vkcap/luch_vkcap.x86_64.json '"LUCH_VKCAPTURE": "1"'
+says share/luch/vkcap/libluch_vkcap.so 'vkNegotiateLoaderLayerInterfaceVersion'
+
 says share/licenses/toxblh.luch.Luch/LICENSE 'GNU GENERAL PUBLIC LICENSE'
 says share/licenses/ffmpeg/LICENSE.md 'LGPL'
 says share/licenses/ffmpeg/COPYING.LGPLv2.1 'GNU LESSER GENERAL PUBLIC LICENSE'
