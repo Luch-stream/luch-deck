@@ -19,6 +19,8 @@
 #                                                   on stdout as it gets through those stages
 #   luch-deck-root.sh verify                        0 when root's copy is what its manifest says (/var/lib/luch/manifest:
 #                                                   the SHA-256 of every file install put there, nothing else there)
+#   luch-deck-root.sh units                         the self-heal's units back from root's store, its timer on (a
+#                                                   Deck luch-setup set up only)
 #   luch-deck-root.sh remove USER                   take it all away
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -u
@@ -139,12 +141,9 @@ install_from() { # SHARE SHA256 COMMIT
     for f in luch-deckyheal.service luch-deckyheal.timer; do
         install -m644 "$share/deckyheal/$f" "$STORE/units/$f" || die "cannot install $f"
     done
-    # The timer's units follow the release, once luch-setup has put them in.
-    if [ -f "$UNITS/luch-deckyheal.timer" ]; then
-        install -m644 "$STORE/units/luch-deckyheal.service" "$STORE/units/luch-deckyheal.timer" "$UNITS/" ||
-            die "cannot install the self-heal's units"
-        systemctl daemon-reload 2>/dev/null
-    fi
+    # The timer's units follow the release, once luch-setup has put them in: on a Deck set up (heal.conf, or either
+    # unit there) both go in, and the timer on again, also when one of them went missing.
+    if set_up; then units_in || die "cannot install the self-heal's units"; fi
     # What root's copy is: the SHA-256 of each file, checked by verify (the heal, deploy) and by the plugin before it
     # starts the helper.
     ( cd "$STORE" && find helper plugin units luch-deck-root.sh luch-deckyheal.sh luch-decky-install.sh -type f -print0 |
@@ -544,6 +543,27 @@ if fd is not None:
 EOF
 }
 
+# Whether luch-setup set this Deck up: its heal settings, or a unit of the self-heal, are there.
+set_up() { [ -f /etc/luch/heal.conf ] || [ -e "$UNITS/luch-deckyheal.service" ] || [ -e "$UNITS/luch-deckyheal.timer" ]; }
+# The self-heal's units from root's store into systemd and its timer on. A timer that went missing (the service and the
+# timers.target.wants link left, seen on a Deck: the heal then never ran) comes back.
+units_in() {
+    local f changed=0
+    for f in luch-deckyheal.service luch-deckyheal.timer; do
+        [ -f "$STORE/units/$f" ] || { say "no $f in $STORE/units"; return 1; }
+        if [ -L "$UNITS/$f" ] || ! cmp -s "$STORE/units/$f" "$UNITS/$f"; then
+            rm -f "$UNITS/$f"; install -m644 "$STORE/units/$f" "$UNITS/$f" || return 1
+            changed=1
+        fi
+    done
+    if [ "$changed" = 1 ]; then
+        say "the self-heal's units were put in"; systemctl daemon-reload; systemctl enable --now luch-deckyheal.timer
+    elif ! systemctl is-enabled --quiet luch-deckyheal.timer 2>/dev/null || ! systemctl is-active --quiet luch-deckyheal.timer 2>/dev/null; then
+        systemctl enable --now luch-deckyheal.timer
+    fi
+    return 0
+}
+
 setup() { # USER MANAGE_DECKY NEED_DECKY SHARE SHA256 COMMIT
     local user=$1 manage=$2 need=$3
     case $manage$need in 00 | 01 | 10 | 11) ;; *) die "bad arguments" ;; esac
@@ -555,9 +575,8 @@ setup() { # USER MANAGE_DECKY NEED_DECKY SHARE SHA256 COMMIT
     deploy "$user" || die "the plugin was not installed"
     mkdir -p /etc/luch
     printf 'LUCH_USER=%q\nLUCH_MANAGE_DECKY=%q\n' "$user" "$manage" >/etc/luch/heal.conf      # sourced by the heal
-    install -m644 "$STORE/units/luch-deckyheal.service" "$STORE/units/luch-deckyheal.timer" "$UNITS/" ||
-        die "cannot install the self-heal's units"
-    systemctl daemon-reload; systemctl enable --now luch-deckyheal.timer
+    units_in || die "cannot install the self-heal's units"
+    systemctl enable --now luch-deckyheal.timer
     fix_home "$user"
     if grep -qsE '^disable-(user-service-)?publishing=yes' /etc/avahi/avahi-daemon.conf; then
         sed -i -E 's/^(disable-(user-service-)?publishing)=yes/\1=no/' /etc/avahi/avahi-daemon.conf
@@ -585,6 +604,8 @@ case ${1:-} in
     missing) [ $# = 2 ] || die "missing USER"; plugin_py missing "$(home_of "$2")" "$(id -u "$2")" "$STORE/plugin" ;;
     setup) [ $# = 7 ] || die "setup USER MANAGE_DECKY NEED_DECKY SHARE SHA256 COMMIT"; shift; setup "$@" ;;
     verify) [ $# = 1 ] || die "verify"; store; verify_store ;;
+    units) [ $# = 1 ] || die "units"; store; set_up || die "this Deck is not set up (luch-setup)"
+        verify_store || die "root's copy does not match its manifest: the units are not taken from it"; units_in ;;
     remove) [ $# = 2 ] || die "remove USER"; store; remove "$2" ;;
     *) sed -n '2,/^# SPDX/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
 esac

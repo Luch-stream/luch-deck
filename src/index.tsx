@@ -8,6 +8,7 @@ import {
   PanelSection,
   PanelSectionRow,
   ProgressBar,
+  Router,
   TextField,
   ToggleField,
   showModal,
@@ -16,6 +17,7 @@ import {
 import { callable, definePlugin, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 import { cleanCode, SIX, type Rule } from "./code";
+import { captures, withCapture } from "./capture";
 import { rowIcon } from "./icons";
 import { ICON_PATHS } from "./iconPaths";
 
@@ -54,11 +56,18 @@ type State = {
   sizes?: string[];
   local_audio?: boolean;
   dim_screen?: boolean;
+  // this panel and the fast-mode helper are older than the Luch Flatpak: "updating" (the self-heal brings them) or
+  // "reinstall" (only the Install Luch shortcut can)
+  decky_old?: "" | "updating" | "reinstall";
+  // the Vulkan layer that takes a game's frames from the game itself is there
+  game_frames?: boolean;
 };
+
+const oldText = (old?: string) => (old === "reinstall" ? t("deckyOldReinstall") : t("deckyOldUpdating"));
 
 const state = callable<[], State>("state");
 const choose = callable<[string, string, string], void>("choose");
-type Started = { pair?: boolean; error?: string; rule?: Rule };
+type Started = { pair?: boolean; error?: string; rule?: Rule; decky_old?: string };
 const start = callable<[string, string, string], Started>("start");
 const pair = callable<[string, string, string, string, boolean], Started>("pair");
 const stop = callable<[string], void>("stop");
@@ -140,6 +149,41 @@ function PairModal({ r, rule: first, closeModal, done }: {
   );
 }
 
+// The game on the screen, its launch options by Steam's own interface: no keyboard needed for Luch's layer.
+declare const SteamClient: any;
+
+function GameFrames() {
+  const game = Router.MainRunningApp;
+  const id = Number(game?.appid ?? 0);
+  const [options, setOptions] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
+  useEffect(() => {
+    setOptions(null);
+    setChanged(false);
+    if (!id) return;
+    const h = SteamClient.Apps.RegisterForAppDetails(id, (d: any) => setOptions(d?.strLaunchOptions ?? ""));
+    return () => h.unregister();
+  }, [id]);
+  if (!id || options === null) return null;
+  return (
+    <PanelSection title={game!.display_name}>
+      <PanelSectionRow>
+        <ToggleField
+          label={t("gameFrames")}
+          description={t(changed ? "gameFramesRestart" : "gameFramesText")}
+          checked={captures(options)}
+          onChange={(on) => {
+            const next = withCapture(options, on);
+            SteamClient.Apps.SetAppLaunchOptions(id, next);
+            setOptions(next);
+            setChanged(true);
+          }}
+        />
+      </PanelSectionRow>
+    </PanelSection>
+  );
+}
+
 function Content() {
   const [s, setS] = useState<State>({ up: false, receivers: [] });
   // luchd takes a few seconds after a start or an install: a loading bar first, the hint only when it does not come up
@@ -160,6 +204,7 @@ function Content() {
   const begin = async (r: Receiver) => {
     const res = await start(r.id, r.source, r.size);
     if (res?.pair) showModal(<PairModal r={r} rule={res.rule} done={refresh} />);
+    else if (res?.decky_old) toaster.toast({ title: r.name, body: oldText(res.decky_old) });
     else if (res?.error) toaster.toast({ title: r.name, body: res.error });
     refresh();
   };
@@ -224,6 +269,7 @@ function Content() {
   return (
     <>
       <PanelSection title={t("receivers")}>
+        {s.decky_old && <Gap below={12} size={12}>{oldText(s.decky_old)}</Gap>}
         {s.receivers.length === 0 && <Gap>{t("none")}</Gap>}
         {s.receivers.map((r) => (
           <div key={r.id} style={{ paddingBottom: 14 }}>
@@ -347,6 +393,7 @@ function Content() {
           </>
         )}
       </PanelSection>
+      {s.game_frames && <GameFrames />}
       <PanelSection title={t("sound")}>
         <PanelSectionRow>
           <ToggleField

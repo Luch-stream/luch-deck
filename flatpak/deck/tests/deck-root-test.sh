@@ -65,6 +65,7 @@ case "$1 $*" in
     info*--show-location*) [ -d "$app/current/active" ] && echo "$app/current/active" ;;
     info*-c*) [ -d "$app/current/active" ] && readlink "$app/x86_64/master/active" ;;
     info*) [ -d "$app/current/active" ] ;;
+    run*) shift; printf '%s\n' "$*" >>/fake/flatpak-run.log ;;
     ps*|uninstall*) ;;
     *) exit 1 ;;
 esac
@@ -89,6 +90,15 @@ if [ "$1" = pkexec ]; then
     shift; { [ "$1" = /bin/sh ] || [ "$1" = sh ]; } && [ "$2" = -c ] || exit 1
     printf '%s' "$1" >/fake/root-shell
     printf '%s' "$3" >/fake/root-script; shift 4; printf '%s\0' "$@" >/fake/root-args
+    printf 'start\ndecky\nplugin\n'; exit 0
+fi
+if [ "$1" = sudo ]; then
+    # sudo -S -p '' /bin/sh -c SCRIPT sh ARGS: the password on its input, "pw" the right one
+    [ "$2" = -S ] && [ "$3" = -p ] && [ "$5" = /bin/sh ] && [ "$6" = -c ] || exit 1
+    IFS= read -r pw; echo "$pw" >/fake/sudo-pw
+    [ "$pw" = pw ] || { echo "sudo: 1 incorrect password attempt" >&2; exit 1; }
+    printf '%s' "$5" >/fake/root-shell
+    printf '%s' "$7" >/fake/root-script; shift 8; printf '%s\0' "$@" >/fake/root-args
     printf 'start\ndecky\nplugin\n'; exit 0
 fi
 exec "$@"
@@ -153,11 +163,11 @@ reset() {
         /fake/showing $F/www/decky-als.json $F/www/PluginLoader.als /victim* /Luch /evil-ran $F/root-script $F/root-args $F/root-shell $F/*.log $F/www/github/* $F/www/als/*
     install -d -o deck -g deck /home/deck
     mkdir -p /etc/systemd/system /etc/avahi
-    for f in root-script root-args root-shell curl.log systemctl.log; do : >$F/$f; chmod 666 $F/$f; done
+    for f in root-script root-args root-shell sudo-pw curl.log systemctl.log; do : >$F/$f; chmod 666 $F/$f; done
 }
 # What luch-setup does, as the deck user (the root part is kept in /fake/root-script), then the root part as root.
 setup() {
-    runuser -u deck -- env HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH="$PATH" bash $D/luch-setup \
+    runuser -u deck -- env HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH="$PATH" LUCH_PKEXEC=1 bash $D/luch-setup \
         >/tmp/setup.out 2>&1 </dev/null
     [ -s $F/root-script ] || { echo "    (luch-setup gave pkexec no script)"; cat /tmp/setup.out | tail -5; return 1; }
     root_script >/tmp/root.out 2>&1 || { echo "    (the root script failed)"; tail -5 /tmp/root.out; return 1; }
@@ -202,6 +212,54 @@ echo "luch-setup, GitHub down: ALS"
 reset; decky; release $F/www/als 1; user_flatpak 1
 check "the release comes from ALS" setup
 check "the helper is the release's" sh -c "[ \"\$(/var/lib/luch/helper/luch-kms 2>/dev/null)\" = 1 ]"
+
+echo "luch-setup without a screen (over SSH)"
+reset; decky; release $F/www/github 1; user_flatpak 1
+nosetup() { runuser -u deck -- env HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH="$PATH" bash $D/luch-setup "$@"; }
+nosetup >/tmp/setup.out 2>&1 </dev/null; rc=$?
+check "with no terminal either it stops, saying why" sh -c "[ $rc != 0 ] && grep -q 'no terminal' /tmp/setup.out"
+check "and gives root nothing" test ! -s $F/root-script
+# A terminal: script(1) gives luch-setup one, the password typed into it.
+if command -v script >/dev/null; then
+    printf 'pw\n' | script -qec "env -u DISPLAY -u WAYLAND_DISPLAY HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH='$PATH' runuser -u deck -- bash $D/luch-setup" /dev/null >/tmp/setup.out 2>&1
+    check "in a terminal the password goes to sudo" test "$(cat $F/sudo-pw 2>/dev/null)" = pw
+    check "sudo runs the same root script" sh -c "grep -q 'luch-deck-root.sh' $F/root-script && [ \"\$(cat $F/root-shell)\" = /bin/sh ]"
+    : >$F/root-script
+    printf 'wrong\n' | script -qec "env -u DISPLAY -u WAYLAND_DISPLAY HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH='$PATH' runuser -u deck -- bash $D/luch-setup" /dev/null >/tmp/setup.out 2>&1
+    check "a wrong password stops it, saying so" sh -c "grep -q 'password was not accepted' /tmp/setup.out && [ ! -s $F/root-script ]"
+else
+    bad "script(1) is missing: luch-setup in a terminal not tested"
+fi
+
+echo "install.sh without a screen (over SSH)"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+# kdialog with no display to open aborts, as it does over SSH
+printf '#!/bin/sh\nkill -ABRT $$\n' >$F/bin/kdialog; chmod 755 $F/bin/kdialog
+inst() { runuser -u deck -- env -u DISPLAY -u WAYLAND_DISPLAY HOME=/home/deck LANG=C PATH="$PATH" bash $D/install.sh "$@"; }
+: >$F/flatpak-run.log; chmod 666 $F/flatpak-run.log; : >$F/curl.log
+inst </dev/null >/tmp/inst.out 2>&1; rc=$?
+check "with no terminal to ask for the password it fails, saying why" sh -c "[ $rc != 0 ] && grep -q 'no terminal' /tmp/inst.out"
+check "and downloads nothing" sh -c "! grep -q luch.flatpak $F/curl.log"
+interm() { printf '%s\n' "$1" | script -qec "env -u DISPLAY -u WAYLAND_DISPLAY HOME=/home/deck LANG=C PATH='$PATH' ${2:-} runuser -u deck -- bash $D/install.sh ${3:-}" /dev/null >/tmp/inst.out 2>&1; }
+if command -v script >/dev/null; then
+    interm r
+    check "in a terminal an install already there is asked about there, and reinstalled" \
+        sh -c "grep -q 'already installed' /tmp/inst.out && grep -q 'luch.flatpak' $F/curl.log && grep -qx -- '--command=luch-setup $APP' $F/flatpak-run.log"
+    : >$F/flatpak-run.log; interm d
+    check "d removes it" grep -qx -- "--command=luch-setup $APP --remove" $F/flatpak-run.log
+    : >$F/flatpak-run.log; interm c
+    check "c does nothing" test ! -s $F/flatpak-run.log
+    : >$F/flatpak-run.log; interm '' "" --yes
+    check "--yes reinstalls without asking" sh -c "! grep -q 'already installed' /tmp/inst.out && grep -qx -- '--command=luch-setup $APP' $F/flatpak-run.log"
+    : >$F/flatpak-run.log; interm r DISPLAY=:9
+    check "a screen whose kdialog aborts: asked in the terminal instead of ending in silence" \
+        sh -c "grep -q 'already installed' /tmp/inst.out && grep -qx -- '--command=luch-setup $APP' $F/flatpak-run.log"
+    rm -f $F/www/github/* $F/www/als/*; : >$F/flatpak-run.log; interm r
+    check "a download that fails ends with an error, not in silence" sh -c "grep -q 'Could not download' /tmp/inst.out && [ ! -s $F/flatpak-run.log ]"
+else
+    bad "script(1) is missing: install.sh in a terminal not tested"
+fi
+rm -f $F/bin/kdialog
 
 # --- 2. luch-deckyheal -----------------------------------------------------------------------------------------------
 echo "luch-deckyheal"
@@ -582,6 +640,32 @@ check "which still matches its manifest" verify
 check "and is not downloaded again at the next check" sh -c "! grep -q 'luch.flatpak\$' $F/curl.log"
 check "nor is Decky restarted" sh -c "! grep -q 'stop plugin_loader' $F/systemctl.log"
 
+echo "luch-deckyheal, its own timer gone (the service and the wants link left)"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+rm -f /etc/systemd/system/luch-deckyheal.timer; : >$F/systemctl.log
+heal
+check "the heal puts its timer back" cmp -s /var/lib/luch/units/luch-deckyheal.timer /etc/systemd/system/luch-deckyheal.timer
+check "and switches it on" grep -q "enable --now luch-deckyheal.timer" $F/systemctl.log
+rm -f /etc/systemd/system/luch-deckyheal.timer
+check "luch-deck-root.sh units does the same" sh -c "bash /var/lib/luch/luch-deck-root.sh units 2>/dev/null && [ -f /etc/systemd/system/luch-deckyheal.timer ]"
+rm -f /etc/systemd/system/luch-deckyheal.timer; echo "# changed" >>/var/lib/luch/units/luch-deckyheal.timer
+check "but not from a store that fails its manifest" sh -c "! bash /var/lib/luch/luch-deck-root.sh units 2>/dev/null && [ ! -e /etc/systemd/system/luch-deckyheal.timer ]"
+
+echo "luch-deckyheal, a new release on a Deck whose timer was gone"
+reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
+rm -f /etc/systemd/system/luch-deckyheal.timer
+release $F/www/github 2; user_flatpak 2
+bash /var/lib/luch/luch-deck-root.sh update "$(runuser -u deck -- env HOME=/home/deck flatpak info -c $APP)" >/tmp/update.out 2>&1
+check "a release installed (by the plugin or the heal) puts the timer back too" test -f /etc/systemd/system/luch-deckyheal.timer
+
+echo "luch-deck-root.sh units on a Deck never set up"
+reset; decky; release $F/www/github 1; user_flatpak 1
+t=$(mktemp -d); (cd $t && tar -xzf $F/www/github/luch.flatpak); chown -R root: $t; chmod 700 $t
+S=$t/files/share/luch; bash $S/deckyheal/luch-deck-root.sh install $S "$(cut -d' ' -f1 $F/www/github/luch.flatpak.sha256)" "$(cat $t/commit)" >/dev/null 2>&1
+check "a release installed (the store's plugin) does not set up a timer luch-setup never asked for" test ! -e /etc/systemd/system/luch-deckyheal.timer
+check "nor does units" sh -c "! bash /var/lib/luch/luch-deck-root.sh units 2>/dev/null && [ ! -e /etc/systemd/system/luch-deckyheal.timer ]"
+rm -rf $t
+
 echo "offline: root's copy stays, the user's Flatpak is never a fallback"
 reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
 rm -f $F/www/github/* $F/www/als/*; user_flatpak 2 evil
@@ -600,7 +684,7 @@ check "the plugin refuses it too: deploy fails" sh -c '! bash /var/lib/luch/luch
 echo "luch-setup --remove"
 reset; decky; release $F/www/github 1; user_flatpak 1; setup >/dev/null 2>&1
 : >$F/root-script
-runuser -u deck -- env HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH="$PATH" bash $D/luch-setup --remove \
+runuser -u deck -- env HOME=/home/deck XDG_RUNTIME_DIR=/tmp/deck-run LANG=C PATH="$PATH" LUCH_PKEXEC=1 bash $D/luch-setup --remove \
     >/tmp/remove.out 2>&1 </dev/null
 check "luch-setup hands pkexec a script" test -s $F/root-script
 check "the user and the plugin folder are arguments, not part of the script" sh -c "! grep -q '/home/deck/homebrew/plugins' $F/root-script"

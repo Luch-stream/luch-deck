@@ -529,6 +529,144 @@ class PairingCodes(unittest.TestCase):
             self.assertTrue(got["pair"])
 
 
+class TheDeckyPartBehindTheFlatpak(Base):
+    """A Flatpak updated alone (luchctl update, a hand install) leaves this plugin and the root helper of an older
+    release: the fast mode then waits for a helper that does not understand luchd. The panel says so, and the
+    self-heal is started to bring them along; a timer of the heal that went missing is put back."""
+
+    A, B = "a" * 64, "b" * 64
+
+    def setUp(self):
+        super().setUp()
+        self.store = self.dir / "store"
+        self.store.mkdir()
+        (self.store / "release").write_text(f"sha256={'c' * 64}\ncommit={self.A}\n")
+        self.script = self.store / "luch-deck-root.sh"
+        self.script.write_text("#!/bin/bash\n")
+        self.etc = self.dir / "etc"
+        self.etc.mkdir()
+        for name, value in (("STORE", str(self.store)), ("ROOT_SCRIPT", str(self.script)),
+                            ("HEAL_CONF", str(self.etc / "heal.conf")), ("HEAL_TIMER", str(self.etc / "heal.timer")),
+                            ("HEAL_SERVICE", str(self.etc / "heal.service")), ("_healed_at", 0.0),
+                            ("_user_commit_cache", (0.0, ""))):
+            p = mock.patch.object(main, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        for name, value in (("_installed", True), ("_mirroring", False)):
+            p = mock.patch.object(main, name, return_value=value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def user(self, commit):
+        p = mock.patch.object(main, "_user_commit", return_value=commit)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_the_same_release_is_not_old(self):
+        self.user(self.A)
+        self.assertEqual(main._decky_old(), "")
+
+    def test_a_newer_flatpak_with_the_heal_there_is_being_updated(self):
+        self.user(self.B)
+        (self.etc / "heal.service").write_text("[Service]\n")
+        self.assertEqual(main._decky_old(), "updating")
+
+    def test_without_the_heal_only_a_reinstall_brings_it(self):
+        self.user(self.B)
+        self.assertEqual(main._decky_old(), "reinstall")
+
+    def test_a_build_root_saw_and_left_alone_is_not_old(self):
+        self.user(self.B)
+        (self.store / "release").write_text(f"commit={self.A}\nseen={self.B}\n")
+        self.assertEqual(main._decky_old(), "")
+
+    def test_a_release_file_others_can_write_is_not_believed(self):
+        self.user(self.A)
+        (self.store / "release").chmod(0o666)
+        self.assertEqual(main._decky_old(), "reinstall")
+
+    def test_the_heal_is_started_once_not_at_every_check(self):
+        self.user(self.B)
+        (self.etc / "heal.service").write_text("[Service]\n")
+        with mock.patch.object(main.subprocess, "run", return_value=mock.Mock(returncode=0, stderr="")) as run:
+            main._heal_check()
+            main._heal_check()
+        starts = [c for c in run.call_args_list if c.args[0][:2] == ["systemctl", "start"]]
+        self.assertEqual(len(starts), 1)
+        self.assertEqual(starts[0].args[0], ["systemctl", "start", "--no-block", "luch-deckyheal.service"])
+
+    def test_not_during_a_show(self):
+        self.user(self.B)
+        (self.etc / "heal.service").write_text("[Service]\n")
+        with mock.patch.object(main, "_mirroring", return_value=True), \
+                mock.patch.object(main.subprocess, "run") as run:
+            main._heal_check()
+        run.assert_not_called()
+
+    def test_a_missing_timer_is_put_back_by_roots_script(self):
+        self.user(self.A)
+        (self.etc / "heal.conf").write_text("LUCH_USER=deck\n")
+        with mock.patch.object(main.subprocess, "run", return_value=mock.Mock(returncode=0, stderr="")) as run:
+            main._heal_check()
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0], ["bash", str(self.script), "units"])
+
+    def test_a_script_others_can_write_is_not_run(self):
+        self.user(self.A)
+        (self.etc / "heal.conf").write_text("LUCH_USER=deck\n")
+        self.script.chmod(0o666)
+        with mock.patch.object(main.subprocess, "run") as run:
+            main._heal_check()
+        run.assert_not_called()
+
+    def test_a_deck_never_set_up_gets_no_timer(self):
+        self.user(self.A)
+        with mock.patch.object(main.subprocess, "run") as run:
+            main._heal_check()
+        run.assert_not_called()
+
+    def test_a_fast_show_that_fails_says_the_decky_part_is_old(self):
+        self.user(self.B)
+
+        def gdbus(method, *a, **k):
+            raise RuntimeError("Error: Timeout was reached")
+
+        import asyncio
+        with mock.patch.object(main, "_gdbus", gdbus), mock.patch.object(main, "_call", mock.Mock()), \
+                mock.patch.object(main.Plugin, "choose", mock.AsyncMock()):
+            got = asyncio.run(main.Plugin().start("tv", "fast", "1920x1080"))
+            self.assertEqual(got.get("decky_old"), "reinstall")
+            got = asyncio.run(main.Plugin().start("tv", "monitor", "1920x1080"))
+            self.assertNotIn("decky_old", got)
+
+
+class TheGamesLayer(Base):
+    def register(self, home):
+        def as_user(*args, **kw):
+            return main.subprocess.run(args, capture_output=True, text=True)
+        with mock.patch.object(main, "HOME", str(home)), mock.patch.object(main, "_as_user", side_effect=as_user):
+            main._vkcap_register()
+
+    def test_the_loader_is_told_of_the_flatpaks_library_by_its_whole_path(self):
+        home = self.dir / "home folder"
+        files = home / main.VKCAP
+        files.mkdir(parents=True)
+        (files / "libluch_vkcap.so").write_text("lib")
+        (files / main.VKCAP_MANIFEST).write_text(
+            '{"layer": {"library_path": "libluch_vkcap.so", "enable_environment": {"LUCH_VKCAPTURE": "1"}}}')
+        self.register(home)
+        self.register(home)  # again at every start: the same
+        got = list((home / ".local/share/vulkan/implicit_layer.d").iterdir())
+        self.assertEqual([f.name for f in got], [main.VKCAP_MANIFEST])
+        layer = main.json.loads(got[0].read_text())["layer"]
+        self.assertEqual(layer["library_path"], str(files / "libluch_vkcap.so"))
+        self.assertEqual(layer["enable_environment"], {"LUCH_VKCAPTURE": "1"})
+
+    def test_a_flatpak_without_the_layer_registers_nothing(self):
+        self.register(self.dir)
+        self.assertFalse((self.dir / ".local/share/vulkan").exists())
+
+
 class Packaged(unittest.TestCase):
     def test_the_flatpak_carries_this_backend(self):
         packaged = HERE.parent / "flatpak/deck/decky-plugin/main.py"

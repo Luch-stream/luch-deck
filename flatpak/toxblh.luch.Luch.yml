@@ -102,6 +102,11 @@ modules:
       # takes its two libraries along (the rest comes from the host).
       - install -Dm755 target/release/luch-kms /app/share/luch/helper/luch-kms
       - cp -L /app/lib/libavcodec.so.61 /app/lib/libavutil.so.59 /app/share/luch/helper/
+      # The Vulkan layer that gives luch-kms a game's frames from the game itself (LUCH_VKCAPTURE=1): loaded by the host's
+      # Vulkan in a game, so it needs nothing but the C library. The Decky plugin tells the loader of it.
+      - gcc -O2 -Wall -fPIC -shared -fvisibility=hidden $(pkg-config --cflags libdrm) luch-vkcap/layer.c -o libluch_vkcap.so
+      - install -Dm755 libluch_vkcap.so /app/share/luch/vkcap/libluch_vkcap.so
+      - install -Dm644 luch-vkcap/luch_vkcap.x86_64.json /app/share/luch/vkcap/luch_vkcap.x86_64.json
       # Steam Deck: the Decky plugin and the setup command, from this repository (deck/, below).
       - cp -a deck/flatpak/deck/decky-plugin /app/share/luch/decky-plugin
       - install -Dm755 deck/flatpak/deck/luch-setup /app/bin/luch-setup
@@ -124,8 +129,7 @@ modules:
       # the pin: change the commit, then build.sh vendors its crates.
       - type: git
         url: https://github.com/Luch-stream/luch-linux.git
-        tag: v0.8.1
-        commit: a7dc7c9aec75e78b2330870aa5567fbca9ce69ce
+        commit: 684354cd051e13b4e44a934a4949d3be843a1445
       # This repository (the Deck's scripts and the built Decky plugin).
       - type: dir
         path: ..
