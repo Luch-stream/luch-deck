@@ -57,5 +57,14 @@
   "gameFramesRestart": "Riavvia il gioco perché abbia effetto.",
   "way": "Come trasmettere",
   "wayAuto": "Automatico (%s)",
-  "waySlower": "Più lento dell'app Luch sul dispositivo."
+  "waySlower": "Più lento dell'app Luch sul dispositivo.",
+  "askTitle": "%s vuole controllare questo Deck",
+  "askText": "Il suo mouse e la sua tastiera funzioneranno qui mentre lo schermo è mostrato lì.",
+  "askNo": "Non consentire",
+  "askOnce": "Consenti una volta",
+  "askAlways": "Consenti sempre",
+  "askToast": "Premi il pulsante Steam per rispondere.",
+  "askLate": "La domanda era già chiusa. Ferma la trasmissione e avviala di nuovo.",
+  "control": "Controlla questo Deck senza chiedere",
+  "controlText": "Il mouse e la tastiera di quel dispositivo funzionano qui durante la trasmissione. Vale dalla prossima trasmissione."
 }

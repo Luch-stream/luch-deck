@@ -57,5 +57,14 @@
   "gameFramesRestart": "Restart the game for this to take effect.",
   "way": "How to show",
   "wayAuto": "Auto (%s)",
-  "waySlower": "Slower than the Luch app on the device."
+  "waySlower": "Slower than the Luch app on the device.",
+  "askTitle": "%s wants to control this Deck",
+  "askText": "Its mouse and keyboard will work here while the screen is shown there.",
+  "askNo": "Don't allow",
+  "askOnce": "Allow once",
+  "askAlways": "Always allow",
+  "askToast": "Press the Steam button to answer.",
+  "askLate": "The question had closed already. Stop the show and start it again.",
+  "control": "Control this Deck without asking",
+  "controlText": "The mouse and keyboard of that device work here during a show. Takes effect from the next show."
 }

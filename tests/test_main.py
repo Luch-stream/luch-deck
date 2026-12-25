@@ -672,6 +672,45 @@ class TheWayToADevice(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.started_on("airplay", rows=[]), "mac")
 
 
+class MayItControlThisDeck(unittest.IsolatedAsyncioTestCase):
+    """Game Mode has no notification server: luchd's question comes to the panel."""
+
+    async def test_a_question_is_told_once_and_so_is_its_end(self):
+        q = {"question": 3, "name": "Laptop", "devices": ["mouse"]}
+        seen, answers = [], [q, q, {}, RuntimeError("no such method")]
+
+        async def nxt(n):
+            seen.append(n)
+            if not answers:
+                raise main.asyncio.CancelledError
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        emit, sleep = mock.AsyncMock(), mock.AsyncMock()
+        with mock.patch.object(main, "_next_question", nxt), mock.patch.object(main.decky, "emit", emit, create=True), \
+                mock.patch.object(main.asyncio, "sleep", sleep), mock.patch.object(main, "_question", {}):
+            with self.assertRaises(main.asyncio.CancelledError):
+                await main._ask_loop()
+        self.assertEqual(seen, [0, 3, 3, 0, 0])
+        self.assertEqual([c.args for c in emit.await_args_list], [("input_question", q), ("input_question", {})])
+        self.assertEqual(sleep.await_args_list[-1].args, (10,), "an older luchd is not asked in a loop")
+
+    async def test_the_choice_is_kept_under_the_way_luch_shows_by(self):
+        rows = [{"id": "cast:1", "transports": [{"kind": "cast", "id": "cast:1", "can": ["mirror"]},
+                                                {"kind": "luch", "id": "tv", "can": ["mirror"]}]}]
+        call = mock.Mock(return_value={"data": [main.json.dumps(rows)]})
+        with mock.patch.object(main, "_call", call):
+            await main.Plugin().set_input("cast:1", True)
+            call.assert_called_with("SetInputChoice", "ss", "tv", "always")
+            await main.Plugin().set_input("cast:1", False)
+            call.assert_called_with("SetInputChoice", "ss", "tv", "ask")
+
+    async def test_an_answer_too_late_says_so(self):
+        with mock.patch.object(main, "_call", side_effect=RuntimeError("closed")):
+            self.assertFalse(await main.Plugin().answer_input(3, "once"))
+
+
 class TheGamesLayer(Base):
     def register(self, home):
         def as_user(*args, **kw):

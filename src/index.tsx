@@ -14,7 +14,7 @@ import {
   showModal,
   staticClasses,
 } from "@decky/ui";
-import { callable, definePlugin, toaster } from "@decky/api";
+import { addEventListener, callable, definePlugin, removeEventListener, toaster } from "@decky/api";
 import { useEffect, useState } from "react";
 import { cleanCode, SIX, type Rule } from "./code";
 import { captures, withCapture } from "./capture";
@@ -44,7 +44,11 @@ type Receiver = {
   codec: string;
   ways: string[]; // the kinds of ways the screen may go there, luchd's best first
   way: string; // "auto" or one of them
+  input?: "ask" | "always" | null; // may it control this Deck; null: not over this way
 };
+
+// luchd's open question whether a device may control this Deck; {} when there is none
+type Question = { question?: number; name?: string; devices?: string[] };
 
 type Install = { running: boolean; done: boolean; stage: number; text: string; error: string };
 
@@ -75,6 +79,9 @@ const pair = callable<[string, string, string, string, boolean], Started>("pair"
 const stop = callable<[string], void>("stop");
 const chooseCodec = callable<[string, string], void>("choose_codec");
 const chooseWay = callable<[string, string], void>("choose_way");
+const inputQuestion = callable<[], Question>("input_question");
+const answerInput = callable<[number, string], boolean>("answer_input");
+const setInput = callable<[string, boolean], void>("set_input");
 const setLocalAudio = callable<[boolean], void>("set_local_audio");
 const setDimScreen = callable<[boolean], void>("set_dim_screen");
 const installLuch = callable<[], void>("install_luch");
@@ -156,6 +163,42 @@ function PairModal({ r, rule: first, closeModal, done }: {
       </Focusable>
     </ModalRoot>
   );
+}
+
+// A device's keys and mouse want to control this Deck: Game Mode shows no notifications, so Luch asks here, in a window
+// like the code's. The way out (B, and what is focused first) is "no": a button meant for a game allows nothing.
+let asked: { n: number; close: () => void } | null = null;
+
+function AskModal({ q, closeModal }: { q: Question; closeModal?: () => void }) {
+  const say = (answer: string) => {
+    closeModal?.();
+    answerInput(q.question!, answer).then((ok) => {
+      if (!ok && answer !== "no") toaster.toast({ title: q.name!, body: t("askLate") });
+    });
+  };
+  return (
+    <ModalRoot closeModal={closeModal} onCancel={() => say("no")}>
+      <div style={{ fontWeight: 600, fontSize: 18, marginBottom: 8 }}>{t("askTitle").replace("%s", q.name!)}</div>
+      <div style={{ marginBottom: 14, opacity: 0.8 }}>{t("askText")}</div>
+      <Focusable style={{ display: "flex", gap: 8, marginTop: 16 }} flow-children="horizontal">
+        <DialogButton {...{ autoFocus: true }} onClick={() => say("no")}>{t("askNo")}</DialogButton>
+        <DialogButton onClick={() => say("once")}>{t("askOnce")}</DialogButton>
+        <DialogButton onClick={() => say("always")}>{t("askAlways")}</DialogButton>
+      </Focusable>
+    </ModalRoot>
+  );
+}
+
+// The window is Steam's: over a game it is seen once the Steam button is pressed, which the toast says.
+function onQuestion(q: Question) {
+  if (asked && asked.n !== q.question) {
+    asked.close();
+    asked = null;
+  }
+  if (!q.question || asked) return;
+  const m = showModal(<AskModal q={q} />);
+  asked = { n: q.question, close: () => m.Close() };
+  if (Router.MainRunningApp) toaster.toast({ title: t("askTitle").replace("%s", q.name!), body: t("askToast"), duration: 10000 });
 }
 
 // The game on the screen, its launch options by Steam's own interface: no keyboard needed for Luch's layer.
@@ -349,6 +392,19 @@ function Content() {
                 />
               </PanelSectionRow>
             )}
+            {r.input && (
+              <PanelSectionRow>
+                <ToggleField
+                  label={t("control")}
+                  description={t("controlText")}
+                  checked={r.input === "always"}
+                  onChange={async (on) => {
+                    await setInput(r.id, on);
+                    refresh();
+                  }}
+                />
+              </PanelSectionRow>
+            )}
             <PanelSectionRow>
               <DropdownItem
                 label={t("mode")}
@@ -450,10 +506,17 @@ function Content() {
   );
 }
 
-export default definePlugin(() => ({
-  name: t("appName"),
-  titleView: <div className={staticClasses.Title}>{t("appName")}</div>,
-  content: <Content />,
-  icon: <LuchIcon />,
-  onDismount() {},
-}));
+export default definePlugin(() => {
+  addEventListener<[Question]>("input_question", onQuestion);
+  inputQuestion().then(onQuestion).catch(() => {});
+  return {
+    name: t("appName"),
+    titleView: <div className={staticClasses.Title}>{t("appName")}</div>,
+    content: <Content />,
+    icon: <LuchIcon />,
+    onDismount() {
+      removeEventListener<[Question]>("input_question", onQuestion);
+      onQuestion({});
+    },
+  };
+});
