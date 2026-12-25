@@ -54,5 +54,8 @@
   "deckyOldReinstall": "La parte di Luch in Decky (questo pannello e la modalità veloce) è più vecchia di Luch, e la modalità veloce potrebbe non partire. In modalità desktop apri il collegamento Luch sul desktop e scegli Reinstalla.",
   "gameFrames": "Fotogrammi direttamente da questo gioco",
   "gameFramesText": "Qualche millisecondo di ritardo in meno nel mirroring veloce: il fotogramma parte prima di apparire sullo schermo del Deck. Il menu di Steam sopra il gioco resta visibile. Non per i giochi online con anti-cheat.",
-  "gameFramesRestart": "Riavvia il gioco perché abbia effetto."
+  "gameFramesRestart": "Riavvia il gioco perché abbia effetto.",
+  "way": "Come trasmettere",
+  "wayAuto": "Automatico (%s)",
+  "waySlower": "Più lento dell'app Luch sul dispositivo."
 }

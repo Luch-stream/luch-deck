@@ -224,6 +224,9 @@ var deckyOldReinstall$3 = "The Decky part of Luch (this panel and the fast mode)
 var gameFrames$3 = "Frames straight from this game";
 var gameFramesText$3 = "A few milliseconds less delay in fast mirroring: a frame goes out before it is on the Deck's own screen. Steam's menu over the game is still shown. Not for online games with anti-cheat.";
 var gameFramesRestart$3 = "Restart the game for this to take effect.";
+var way$3 = "How to show";
+var wayAuto$3 = "Auto (%s)";
+var waySlower$3 = "Slower than the Luch app on the device.";
 var en = {
 	getReceiver: getReceiver$3,
 	getReceiverText: getReceiverText$3,
@@ -280,7 +283,10 @@ var en = {
 	deckyOldReinstall: deckyOldReinstall$3,
 	gameFrames: gameFrames$3,
 	gameFramesText: gameFramesText$3,
-	gameFramesRestart: gameFramesRestart$3
+	gameFramesRestart: gameFramesRestart$3,
+	way: way$3,
+	wayAuto: wayAuto$3,
+	waySlower: waySlower$3
 };
 
 var getReceiver$2 = "Installa il ricevitore sull'altro dispositivo";
@@ -339,6 +345,9 @@ var deckyOldReinstall$2 = "La parte di Luch in Decky (questo pannello e la modal
 var gameFrames$2 = "Fotogrammi direttamente da questo gioco";
 var gameFramesText$2 = "Qualche millisecondo di ritardo in meno nel mirroring veloce: il fotogramma parte prima di apparire sullo schermo del Deck. Il menu di Steam sopra il gioco resta visibile. Non per i giochi online con anti-cheat.";
 var gameFramesRestart$2 = "Riavvia il gioco perché abbia effetto.";
+var way$2 = "Come trasmettere";
+var wayAuto$2 = "Automatico (%s)";
+var waySlower$2 = "Più lento dell'app Luch sul dispositivo.";
 var it = {
 	getReceiver: getReceiver$2,
 	getReceiverText: getReceiverText$2,
@@ -395,7 +404,10 @@ var it = {
 	deckyOldReinstall: deckyOldReinstall$2,
 	gameFrames: gameFrames$2,
 	gameFramesText: gameFramesText$2,
-	gameFramesRestart: gameFramesRestart$2
+	gameFramesRestart: gameFramesRestart$2,
+	way: way$2,
+	wayAuto: wayAuto$2,
+	waySlower: waySlower$2
 };
 
 var getReceiver$1 = "Нужен приёмник на устройстве";
@@ -454,6 +466,9 @@ var deckyOldReinstall$1 = "Часть Луча в Decky (эта панель и 
 var gameFrames$1 = "Кадры прямо из этой игры";
 var gameFramesText$1 = "Задержка быстрого зеркала меньше на несколько миллисекунд: кадр уходит раньше, чем появится на экране Deck. Меню Steam поверх игры по-прежнему видно. Не включайте в сетевых играх с античитом.";
 var gameFramesRestart$1 = "Подействует после перезапуска игры.";
+var way$1 = "Как показывать";
+var wayAuto$1 = "Авто (%s)";
+var waySlower$1 = "Медленнее, чем через приложение Луч на устройстве.";
 var ru = {
 	getReceiver: getReceiver$1,
 	getReceiverText: getReceiverText$1,
@@ -510,7 +525,10 @@ var ru = {
 	deckyOldReinstall: deckyOldReinstall$1,
 	gameFrames: gameFrames$1,
 	gameFramesText: gameFramesText$1,
-	gameFramesRestart: gameFramesRestart$1
+	gameFramesRestart: gameFramesRestart$1,
+	way: way$1,
+	wayAuto: wayAuto$1,
+	waySlower: waySlower$1
 };
 
 var getReceiver = "Встановіть приймач на іншому пристрої";
@@ -569,6 +587,9 @@ var deckyOldReinstall = "Частина Luch у Decky (ця панель і шв
 var gameFrames = "Кадри просто з цієї гри";
 var gameFramesText = "Затримка швидкого дзеркала менша на кілька мілісекунд: кадр іде раніше, ніж з'явиться на екрані Deck. Меню Steam поверх гри, як і раніше, видно. Не вмикайте в мережевих іграх з античитом.";
 var gameFramesRestart = "Подіє після перезапуску гри.";
+var way = "Як показувати";
+var wayAuto = "Авто (%s)";
+var waySlower = "Повільніше, ніж через застосунок Luch на пристрої.";
 var uk = {
 	getReceiver: getReceiver,
 	getReceiverText: getReceiverText,
@@ -625,7 +646,10 @@ var uk = {
 	deckyOldReinstall: deckyOldReinstall,
 	gameFrames: gameFrames,
 	gameFramesText: gameFramesText,
-	gameFramesRestart: gameFramesRestart
+	gameFramesRestart: gameFramesRestart,
+	way: way,
+	wayAuto: wayAuto,
+	waySlower: waySlower
 };
 
 // Texts of the panel, one file per language in src/lang: English, Russian, Italian and Ukrainian; every other
@@ -829,11 +853,17 @@ const start = callable("start");
 const pair = callable("pair");
 const stop = callable("stop");
 const chooseCodec = callable("choose_codec");
+const chooseWay = callable("choose_way");
 const setLocalAudio = callable("set_local_audio");
 const setDimScreen = callable("set_dim_screen");
 const installLuch = callable("install_luch");
 const startService = callable("start_service");
 const srcTitle = (v) => t(v);
+// The ways' names are the makers' own, the same in every language; Luch's is the app's.
+const WAYS = { cast: "Google Cast", miracast: "Miracast", airplay: "AirPlay", dlna: "DLNA" };
+const wayTitle = (kind) => (kind === "luch" ? t("appName") : WAYS[kind] ?? kind);
+// The way the next show takes: the chosen one while it is there, else luchd's best.
+const wayNow = (r) => (r.ways.includes(r.way) ? r.way : r.ways[0]);
 // A row of text with air around it (the panel packs its rows tightly).
 const Gap = ({ children, below = 10, size, dim }) => (window.SP_REACT.createElement(DFL.PanelSectionRow, null,
     window.SP_REACT.createElement("div", { style: { paddingBottom: below, fontSize: size, opacity: dim ? 0.7 : 1 } }, children)));
@@ -992,9 +1022,17 @@ function Content() {
                             window.SP_REACT.createElement("div", { style: { fontWeight: 600, display: "flex", alignItems: "center", gap: 8 } },
                                 window.SP_REACT.createElement(Icon, { id: rowIcon({ name: r.name, model: r.model, showing: r.mirroring }), size: "16px" }),
                                 window.SP_REACT.createElement("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, r.name)),
-                            window.SP_REACT.createElement("div", { style: { fontSize: "12px", opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 } }, r.mirroring ? t("mirroring") : `${srcTitle(r.source)} · ${short(r.size)}`)),
+                            window.SP_REACT.createElement("div", { style: { fontSize: "12px", opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 } }, r.mirroring ? t("mirroring") : `${wayNow(r) ? wayTitle(wayNow(r)) + " · " : ""}${srcTitle(r.source)} · ${short(r.size)}`)),
                         window.SP_REACT.createElement(DFL.DialogButton, { style: { width: "44px", minWidth: "44px", padding: "0", height: "auto" }, onClick: () => setOpen((o) => ({ ...o, [r.id]: !o[r.id] })) }, open[r.id] ? "▴" : "▾"))),
                 open[r.id] && (window.SP_REACT.createElement(window.SP_REACT.Fragment, null,
+                    r.ways.length > 1 && (window.SP_REACT.createElement(DFL.PanelSectionRow, null,
+                        window.SP_REACT.createElement(DFL.DropdownItem, { label: t("way"), description: wayNow(r) === "luch" ? undefined : t("waySlower"), rgOptions: [
+                                { data: "auto", label: t("wayAuto").replace("%s", wayTitle(r.ways[0])) },
+                                ...r.ways.map((v) => ({ data: v, label: wayTitle(v) })),
+                            ], selectedOption: r.ways.includes(r.way) ? r.way : "auto", onChange: async (o) => {
+                                await chooseWay(r.id, o.data);
+                                refresh();
+                            } }))),
                     window.SP_REACT.createElement(DFL.PanelSectionRow, null,
                         window.SP_REACT.createElement(DFL.DropdownItem, { label: t("mode"), rgOptions: (s.sources ?? []).map((v) => ({ data: v, label: srcTitle(v) })), selectedOption: r.source, onChange: async (o) => {
                                 await choose(r.id, o.data, r.size);
