@@ -918,8 +918,16 @@ const qrPath = (rows) => {
 
 // Luch's icons in the colour of the text (src/icons.ts): the Quick Access tab shows Luch's tray mark, as every
 // platform's tray and menu bar.
-const Icon = ({ id, size = "1em" }) => (window.SP_REACT.createElement("svg", { width: size, height: size, viewBox: "0 0 16 16", fill: "currentColor", style: { flexShrink: 0 } }, (ICON_PATHS[id] ?? []).map(([d, a], i) => (window.SP_REACT.createElement("path", { key: i, d: d, fillOpacity: a < 1 ? a : undefined })))));
-const LuchIcon = () => window.SP_REACT.createElement(Icon, { id: "tray-idle" });
+const Icon = ({ id, size = "1em", at }) => (window.SP_REACT.createElement("svg", { ref: at, width: size, height: size, viewBox: "0 0 16 16", fill: "currentColor", style: { flexShrink: 0 } }, (ICON_PATHS[id] ?? []).map(([d, a], i) => (window.SP_REACT.createElement("path", { key: i, d: d, fillOpacity: a < 1 ? a : undefined })))));
+// Decky's list of plugins shows the name in plugin.json, which is also the plugin's key there (its calls, order, hiding)
+// and so one for all languages. In a language with a name of its own (Луч) the row's text, next to our icon, says that.
+const KEY = "Luch Streaming";
+const nameRow = (icon) => {
+    const label = icon?.nextElementSibling;
+    if (label?.textContent === KEY && t("appName") !== "Luch")
+        label.textContent = t("appName");
+};
+const LuchIcon = () => window.SP_REACT.createElement(Icon, { id: "tray-idle", at: nameRow });
 const oldText = (old) => (old === "reinstall" ? t("deckyOldReinstall") : t("deckyOldUpdating"));
 const state = callable("state");
 const choose = callable("choose");

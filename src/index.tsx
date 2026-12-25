@@ -15,7 +15,7 @@ import {
   staticClasses,
 } from "@decky/ui";
 import { addEventListener, callable, definePlugin, removeEventListener, toaster } from "@decky/api";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { cleanCode, SIX, type Rule } from "./code";
 import { captures, withCapture } from "./capture";
 import { rowIcon } from "./icons";
@@ -23,15 +23,22 @@ import { ICON_PATHS } from "./iconPaths";
 
 // Luch's icons in the colour of the text (src/icons.ts): the Quick Access tab shows Luch's tray mark, as every
 // platform's tray and menu bar.
-const Icon = ({ id, size = "1em" }: { id: string; size?: string }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}>
+const Icon = ({ id, size = "1em", at }: { id: string; size?: string; at?: Ref<SVGSVGElement> }) => (
+  <svg ref={at} width={size} height={size} viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}>
     {(ICON_PATHS[id] ?? []).map(([d, a], i) => (
       <path key={i} d={d} fillOpacity={a < 1 ? a : undefined} />
     ))}
   </svg>
 );
 
-const LuchIcon = () => <Icon id="tray-idle" />;
+// Decky's list of plugins shows the name in plugin.json, which is also the plugin's key there (its calls, order, hiding)
+// and so one for all languages. In a language with a name of its own (Луч) the row's text, next to our icon, says that.
+const KEY = "Luch Streaming";
+const nameRow = (icon: SVGSVGElement | null) => {
+  const label = icon?.nextElementSibling;
+  if (label?.textContent === KEY && t("appName") !== "Luch") label.textContent = t("appName");
+};
+const LuchIcon = () => <Icon id="tray-idle" at={nameRow} />;
 
 type Receiver = {
   id: string;
