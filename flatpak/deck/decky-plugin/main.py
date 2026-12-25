@@ -42,6 +42,8 @@ TRUSTED_UIDS = (0,)
 
 _helper = None
 _dimmer_task = None
+_asker_task = None
+_question = {}   # luchd's open question whether a device may control this Deck
 _refreshing = False
 
 # The self-heal luch-setup sets up (root's, deckyheal/): its timer runs it at boot and every 15 minutes, and it brings
@@ -712,14 +714,55 @@ def _gdbus(method, *values, timeout=20):
     return out.stdout
 
 
-def _ways():
-    """Every device's ways to show the screen, by its row's id: [{"kind", "id"}], luchd's own order, best first."""
+def _devices():
+    """luchd's Devices by their row's id; {} from an older luchd."""
     try:
-        rows = json.loads(_call("Devices")["data"][0])
-        return {r["id"]: [{"kind": t["kind"], "id": t["id"]} for t in r.get("transports", [])
-                          if "mirror" in t.get("can", [])] for r in rows}
-    except (RuntimeError, ValueError, KeyError, IndexError, TypeError):  # an older luchd: its best way
+        return {r["id"]: r for r in json.loads(_call("Devices")["data"][0])}
+    except (RuntimeError, ValueError, KeyError, IndexError, TypeError):
         return {}
+
+
+def _ways(devices=None):
+    """Every device's ways to show the screen, by its row's id: [{"kind", "id"}], luchd's own order, best first."""
+    rows = _devices() if devices is None else devices
+    try:
+        return {rid: [{"kind": t["kind"], "id": t["id"]} for t in r.get("transports", [])
+                      if "mirror" in t.get("can", [])] for rid, r in rows.items()}
+    except (KeyError, TypeError):  # its best way
+        return {}
+
+
+async def _next_question(seen):
+    """luchd's open question whether a device may control this Deck, as soon as it is another than `seen` (0: none);
+    {} when there is none. luchd holds the call for up to 50 s, so nothing is polled."""
+    cmd = ["runuser", "-u", USER, "--", "env", f"XDG_RUNTIME_DIR={RUNTIME}",
+           f"DBUS_SESSION_BUS_ADDRESS=unix:path={RUNTIME}/bus", "busctl", "--user", "--json=short", "--timeout=60",
+           "call", BUS, PATH, IFACE, "InputQuestion", "u", str(seen)]
+    p = await asyncio.create_subprocess_exec(*cmd, env=_sys_env(), stdout=asyncio.subprocess.PIPE,
+                                             stderr=asyncio.subprocess.PIPE)
+    try:
+        out, err = await p.communicate()
+    finally:
+        if p.returncode is None:   # the plugin is being unloaded
+            p.terminate()
+    if p.returncode != 0:
+        raise RuntimeError(err.decode(errors="replace").strip() or "busctl failed")
+    return json.loads(json.loads(out)["data"][0])
+
+
+async def _ask_loop():
+    """Game Mode shows no notifications: luchd's question comes to the panel, which asks it in a window of its own."""
+    global _question
+    while True:
+        wait = 0
+        try:
+            q = await _next_question(_question.get("question", 0))
+        except (RuntimeError, ValueError, KeyError, IndexError, TypeError, OSError):
+            q, wait = {}, 10   # luchd is not up, or older than the question
+        if q != _question:
+            _question = q
+            await decky.emit("input_question", q)
+        await asyncio.sleep(wait)
 
 
 def _target(rid):
@@ -828,7 +871,8 @@ class Plugin:
             local_audio = _busctl("get-property", BUS, PATH, IFACE, "LocalAudio")["data"]
         except Exception:
             local_audio = True
-        ways = _ways()
+        devices = _devices()
+        ways = _ways(devices)
         receivers = []
         for rid, name, model, addr, _iface, _port, connected, mirroring in rows:
             choice = saved.get(rid, {})
@@ -840,6 +884,8 @@ class Plugin:
                 "codec": _codec(rid, choice),
                 "ways": list(dict.fromkeys(w["kind"] for w in ways.get(rid, []))),
                 "way": choice.get("way", "auto"),
+                # "ask" or "always": may it control this Deck; None where it cannot (another way than Luch's)
+                "input": devices.get(rid, {}).get("input"),
             })
         try:
             old = await asyncio.to_thread(_decky_old)
@@ -883,6 +929,24 @@ class Plugin:
         data = _load()
         data[rid] = {**data.get(rid, {}), "way": way}
         _save(data)
+
+    async def input_question(self):
+        """The open question, for a panel loaded after it was asked."""
+        return _question
+
+    async def answer_input(self, question: int, answer: str):
+        """"once", "always" or "no". False when the question is closed already (its 60 s passed, the show ended)."""
+        try:
+            await asyncio.to_thread(_call, "AnswerInput", "us", question, answer)
+            return True
+        except RuntimeError as e:
+            decky.logger.info(f"answer: {e}")
+            return False
+
+    async def set_input(self, rid: str, always: bool):
+        """Whether a device controls this Deck without asking; from its next show."""
+        way = next((w["id"] for w in _ways().get(rid, []) if w["kind"] == "luch"), rid)
+        await asyncio.to_thread(_call, "SetInputChoice", "ss", way, "always" if always else "ask")
 
     async def start(self, rid: str, source: str, size: str):
         """Starts a show. {"pair": True} when the receiver asks for pairing first: it shows a code, the panel asks for
@@ -942,10 +1006,11 @@ class Plugin:
 
     async def _main(self):
         """Start the fast-mode grabber (a privileged luch-kms that only this user can talk to) and the screen dimmer."""
-        global _dimmer_task
+        global _dimmer_task, _asker_task
         _dim(False)   # a screen left dark by a crash comes back
         _clean_downloads()
         _dimmer_task = asyncio.create_task(_dim_loop())
+        _asker_task = asyncio.create_task(_ask_loop())
         if _kill_stale_helpers():
             await asyncio.to_thread(_stop_all)
         if _installed():
@@ -964,10 +1029,13 @@ class Plugin:
         _start_helper()
 
     async def _unload(self):
-        global _helper, _dimmer_task
+        global _helper, _dimmer_task, _asker_task
         if _dimmer_task:
             _dimmer_task.cancel()
             _dimmer_task = None
+        if _asker_task:
+            _asker_task.cancel()
+            _asker_task = None
         _dim(False)
         if _helper:
             await asyncio.to_thread(_stop_all)

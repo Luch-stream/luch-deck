@@ -16,6 +16,8 @@ if (api._version != API_VERSION) {
     console.warn(`[@decky/api] Requested API version ${API_VERSION} but the running loader only supports version ${api._version}. Some features may not work.`);
 }
 const callable = api.callable;
+const addEventListener = api.addEventListener;
+const removeEventListener = api.removeEventListener;
 const toaster = api.toaster;
 const definePlugin = (fn) => {
     return (...args) => {
@@ -227,6 +229,15 @@ var gameFramesRestart$3 = "Restart the game for this to take effect.";
 var way$3 = "How to show";
 var wayAuto$3 = "Auto (%s)";
 var waySlower$3 = "Slower than the Luch app on the device.";
+var askTitle$3 = "%s wants to control this Deck";
+var askText$3 = "Its mouse and keyboard will work here while the screen is shown there.";
+var askNo$3 = "Don't allow";
+var askOnce$3 = "Allow once";
+var askAlways$3 = "Always allow";
+var askToast$3 = "Press the Steam button to answer.";
+var askLate$3 = "The question had closed already. Stop the show and start it again.";
+var control$3 = "Control this Deck without asking";
+var controlText$3 = "The mouse and keyboard of that device work here during a show. Takes effect from the next show.";
 var en = {
 	getReceiver: getReceiver$3,
 	getReceiverText: getReceiverText$3,
@@ -286,7 +297,16 @@ var en = {
 	gameFramesRestart: gameFramesRestart$3,
 	way: way$3,
 	wayAuto: wayAuto$3,
-	waySlower: waySlower$3
+	waySlower: waySlower$3,
+	askTitle: askTitle$3,
+	askText: askText$3,
+	askNo: askNo$3,
+	askOnce: askOnce$3,
+	askAlways: askAlways$3,
+	askToast: askToast$3,
+	askLate: askLate$3,
+	control: control$3,
+	controlText: controlText$3
 };
 
 var getReceiver$2 = "Installa il ricevitore sull'altro dispositivo";
@@ -348,6 +368,15 @@ var gameFramesRestart$2 = "Riavvia il gioco perché abbia effetto.";
 var way$2 = "Come trasmettere";
 var wayAuto$2 = "Automatico (%s)";
 var waySlower$2 = "Più lento dell'app Luch sul dispositivo.";
+var askTitle$2 = "%s vuole controllare questo Deck";
+var askText$2 = "Il suo mouse e la sua tastiera funzioneranno qui mentre lo schermo è mostrato lì.";
+var askNo$2 = "Non consentire";
+var askOnce$2 = "Consenti una volta";
+var askAlways$2 = "Consenti sempre";
+var askToast$2 = "Premi il pulsante Steam per rispondere.";
+var askLate$2 = "La domanda era già chiusa. Ferma la trasmissione e avviala di nuovo.";
+var control$2 = "Controlla questo Deck senza chiedere";
+var controlText$2 = "Il mouse e la tastiera di quel dispositivo funzionano qui durante la trasmissione. Vale dalla prossima trasmissione.";
 var it = {
 	getReceiver: getReceiver$2,
 	getReceiverText: getReceiverText$2,
@@ -407,7 +436,16 @@ var it = {
 	gameFramesRestart: gameFramesRestart$2,
 	way: way$2,
 	wayAuto: wayAuto$2,
-	waySlower: waySlower$2
+	waySlower: waySlower$2,
+	askTitle: askTitle$2,
+	askText: askText$2,
+	askNo: askNo$2,
+	askOnce: askOnce$2,
+	askAlways: askAlways$2,
+	askToast: askToast$2,
+	askLate: askLate$2,
+	control: control$2,
+	controlText: controlText$2
 };
 
 var getReceiver$1 = "Нужен приёмник на устройстве";
@@ -469,6 +507,15 @@ var gameFramesRestart$1 = "Подействует после перезапус�
 var way$1 = "Как показывать";
 var wayAuto$1 = "Авто (%s)";
 var waySlower$1 = "Медленнее, чем через приложение Луч на устройстве.";
+var askTitle$1 = "%s хочет управлять этим Deck";
+var askText$1 = "Мышь и клавиатура этого устройства будут работать здесь, пока на нём показывается экран.";
+var askNo$1 = "Не разрешать";
+var askOnce$1 = "Разрешить один раз";
+var askAlways$1 = "Разрешать всегда";
+var askToast$1 = "Нажмите кнопку Steam, чтобы ответить.";
+var askLate$1 = "Вопрос уже закрылся. Остановите показ и начните снова.";
+var control$1 = "Управлять Deck без вопроса";
+var controlText$1 = "Мышь и клавиатура этого устройства работают здесь во время показа. Подействует со следующего показа.";
 var ru = {
 	getReceiver: getReceiver$1,
 	getReceiverText: getReceiverText$1,
@@ -528,7 +575,16 @@ var ru = {
 	gameFramesRestart: gameFramesRestart$1,
 	way: way$1,
 	wayAuto: wayAuto$1,
-	waySlower: waySlower$1
+	waySlower: waySlower$1,
+	askTitle: askTitle$1,
+	askText: askText$1,
+	askNo: askNo$1,
+	askOnce: askOnce$1,
+	askAlways: askAlways$1,
+	askToast: askToast$1,
+	askLate: askLate$1,
+	control: control$1,
+	controlText: controlText$1
 };
 
 var getReceiver = "Встановіть приймач на іншому пристрої";
@@ -590,6 +646,15 @@ var gameFramesRestart = "Подіє після перезапуску гри.";
 var way = "Як показувати";
 var wayAuto = "Авто (%s)";
 var waySlower = "Повільніше, ніж через застосунок Luch на пристрої.";
+var askTitle = "%s хоче керувати цим Deck";
+var askText = "Миша й клавіатура цього пристрою працюватимуть тут, доки на ньому показується екран.";
+var askNo = "Не дозволяти";
+var askOnce = "Дозволити один раз";
+var askAlways = "Дозволяти завжди";
+var askToast = "Натисніть кнопку Steam, щоб відповісти.";
+var askLate = "Питання вже закрилося. Зупиніть показ і почніть знову.";
+var control = "Керувати Deck без запитання";
+var controlText = "Миша й клавіатура цього пристрою працюють тут під час показу. Подіє з наступного показу.";
 var uk = {
 	getReceiver: getReceiver,
 	getReceiverText: getReceiverText,
@@ -649,7 +714,16 @@ var uk = {
 	gameFramesRestart: gameFramesRestart,
 	way: way,
 	wayAuto: wayAuto,
-	waySlower: waySlower
+	waySlower: waySlower,
+	askTitle: askTitle,
+	askText: askText,
+	askNo: askNo,
+	askOnce: askOnce,
+	askAlways: askAlways,
+	askToast: askToast,
+	askLate: askLate,
+	control: control,
+	controlText: controlText
 };
 
 // Texts of the panel, one file per language in src/lang: English, Russian, Italian and Ukrainian; every other
@@ -854,6 +928,9 @@ const pair = callable("pair");
 const stop = callable("stop");
 const chooseCodec = callable("choose_codec");
 const chooseWay = callable("choose_way");
+const inputQuestion = callable("input_question");
+const answerInput = callable("answer_input");
+const setInput = callable("set_input");
 const setLocalAudio = callable("set_local_audio");
 const setDimScreen = callable("set_dim_screen");
 const installLuch = callable("install_luch");
@@ -911,6 +988,38 @@ function PairModal({ r, rule: first, closeModal, done }) {
         window.SP_REACT.createElement(DFL.Focusable, { style: { display: "flex", gap: 8, marginTop: 16 }, "flow-children": "horizontal" },
             window.SP_REACT.createElement(DFL.DialogButton, { disabled: busy || taken === null, onClick: submit }, busy ? t("pairing") : t("pairBtn")),
             window.SP_REACT.createElement(DFL.DialogButton, { onClick: closeModal }, t("cancel")))));
+}
+// A device's keys and mouse want to control this Deck: Game Mode shows no notifications, so Luch asks here, in a window
+// like the code's. The way out (B, and what is focused first) is "no": a button meant for a game allows nothing.
+let asked = null;
+function AskModal({ q, closeModal }) {
+    const say = (answer) => {
+        closeModal?.();
+        answerInput(q.question, answer).then((ok) => {
+            if (!ok && answer !== "no")
+                toaster.toast({ title: q.name, body: t("askLate") });
+        });
+    };
+    return (window.SP_REACT.createElement(DFL.ModalRoot, { closeModal: closeModal, onCancel: () => say("no") },
+        window.SP_REACT.createElement("div", { style: { fontWeight: 600, fontSize: 18, marginBottom: 8 } }, t("askTitle").replace("%s", q.name)),
+        window.SP_REACT.createElement("div", { style: { marginBottom: 14, opacity: 0.8 } }, t("askText")),
+        window.SP_REACT.createElement(DFL.Focusable, { style: { display: "flex", gap: 8, marginTop: 16 }, "flow-children": "horizontal" },
+            window.SP_REACT.createElement(DFL.DialogButton, { autoFocus: true, onClick: () => say("no") }, t("askNo")),
+            window.SP_REACT.createElement(DFL.DialogButton, { onClick: () => say("once") }, t("askOnce")),
+            window.SP_REACT.createElement(DFL.DialogButton, { onClick: () => say("always") }, t("askAlways")))));
+}
+// The window is Steam's: over a game it is seen once the Steam button is pressed, which the toast says.
+function onQuestion(q) {
+    if (asked && asked.n !== q.question) {
+        asked.close();
+        asked = null;
+    }
+    if (!q.question || asked)
+        return;
+    const m = DFL.showModal(window.SP_REACT.createElement(AskModal, { q: q }));
+    asked = { n: q.question, close: () => m.Close() };
+    if (DFL.Router.MainRunningApp)
+        toaster.toast({ title: t("askTitle").replace("%s", q.name), body: t("askToast"), duration: 10000 });
 }
 function GameFrames() {
     const game = DFL.Router.MainRunningApp;
@@ -1033,6 +1142,11 @@ function Content() {
                                 await chooseWay(r.id, o.data);
                                 refresh();
                             } }))),
+                    r.input && (window.SP_REACT.createElement(DFL.PanelSectionRow, null,
+                        window.SP_REACT.createElement(DFL.ToggleField, { label: t("control"), description: t("controlText"), checked: r.input === "always", onChange: async (on) => {
+                                await setInput(r.id, on);
+                                refresh();
+                            } }))),
                     window.SP_REACT.createElement(DFL.PanelSectionRow, null,
                         window.SP_REACT.createElement(DFL.DropdownItem, { label: t("mode"), rgOptions: (s.sources ?? []).map((v) => ({ data: v, label: srcTitle(v) })), selectedOption: r.source, onChange: async (o) => {
                                 await choose(r.id, o.data, r.size);
@@ -1077,13 +1191,20 @@ function Content() {
                         refresh();
                     } })))));
 }
-var index = definePlugin(() => ({
-    name: t("appName"),
-    titleView: window.SP_REACT.createElement("div", { className: DFL.staticClasses.Title }, t("appName")),
-    content: window.SP_REACT.createElement(Content, null),
-    icon: window.SP_REACT.createElement(LuchIcon, null),
-    onDismount() { },
-}));
+var index = definePlugin(() => {
+    addEventListener("input_question", onQuestion);
+    inputQuestion().then(onQuestion).catch(() => { });
+    return {
+        name: t("appName"),
+        titleView: window.SP_REACT.createElement("div", { className: DFL.staticClasses.Title }, t("appName")),
+        content: window.SP_REACT.createElement(Content, null),
+        icon: window.SP_REACT.createElement(LuchIcon, null),
+        onDismount() {
+            removeEventListener("input_question", onQuestion);
+            onQuestion({});
+        },
+    };
+});
 
 export { index as default };
 //# sourceMappingURL=index.js.map
