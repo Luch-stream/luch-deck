@@ -866,7 +866,8 @@ class Plugin:
         except RuntimeError:
             pass
         try:
-            await asyncio.to_thread(_gdbus, "MirrorSized", rid, source, int(w), int(h))
+            # A TV may take its time to show a code (a Mac: 9.2 s; luchd waits 25).
+            await asyncio.to_thread(_gdbus, "MirrorSized", rid, source, int(w), int(h), timeout=45)
         except RuntimeError as e:
             if "asks for pairing" in str(e):
                 return {"pair": True, "rule": code_rule(_pairing_state(rid))}
