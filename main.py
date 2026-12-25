@@ -712,6 +712,25 @@ def _gdbus(method, *values, timeout=20):
     return out.stdout
 
 
+def _ways():
+    """Every device's ways to show the screen, by its row's id: [{"kind", "id"}], luchd's own order, best first."""
+    try:
+        rows = json.loads(_call("Devices")["data"][0])
+        return {r["id"]: [{"kind": t["kind"], "id": t["id"]} for t in r.get("transports", [])
+                          if "mirror" in t.get("can", [])] for r in rows}
+    except (RuntimeError, ValueError, KeyError, IndexError, TypeError):  # an older luchd: its best way
+        return {}
+
+
+def _target(rid):
+    """What luchd is asked to show on: the way chosen for this device, else the device (luchd takes its best way).
+    A chosen way that is not there now (the Luch app closed on the TV) leaves it to luchd too."""
+    way = _load().get(rid, {}).get("way", "auto")
+    if way == "auto":
+        return rid
+    return next((w["id"] for w in _ways().get(rid, []) if w["kind"] == way), rid)
+
+
 def _codec(rid, choice):
     """The codec luchd remembers for a receiver; this plugin's own copy when luchd cannot say."""
     try:
@@ -809,6 +828,7 @@ class Plugin:
             local_audio = _busctl("get-property", BUS, PATH, IFACE, "LocalAudio")["data"]
         except Exception:
             local_audio = True
+        ways = _ways()
         receivers = []
         for rid, name, model, addr, _iface, _port, connected, mirroring in rows:
             choice = saved.get(rid, {})
@@ -818,6 +838,8 @@ class Plugin:
                 "source": choice["source"] if choice.get("source") in sources else sources[0],
                 "size": choice.get("size", "1920x1080"),
                 "codec": _codec(rid, choice),
+                "ways": list(dict.fromkeys(w["kind"] for w in ways.get(rid, []))),
+                "way": choice.get("way", "auto"),
             })
         try:
             old = await asyncio.to_thread(_decky_old)
@@ -856,6 +878,12 @@ class Plugin:
         except RuntimeError:  # an older luchd without SetCodec
             pass
 
+    async def choose_way(self, rid: str, way: str):
+        """How this device is shown to: "auto" (luchd's best way) or one of its ways' kinds (luch, cast, airplay...)."""
+        data = _load()
+        data[rid] = {**data.get(rid, {}), "way": way}
+        _save(data)
+
     async def start(self, rid: str, source: str, size: str):
         """Starts a show. {"pair": True} when the receiver asks for pairing first: it shows a code, the panel asks for
         it and hands it to pair(), which then starts the show."""
@@ -865,11 +893,13 @@ class Plugin:
             _call("SetCodec", "ss", rid, _load().get(rid, {}).get("codec", "auto"))
         except RuntimeError:
             pass
+        to = await asyncio.to_thread(_target, rid)
         try:
-            await asyncio.to_thread(_gdbus, "MirrorSized", rid, source, int(w), int(h))
+            # A TV may take its time to show a code (a Mac: 9.2 s; luchd waits 25).
+            await asyncio.to_thread(_gdbus, "MirrorSized", to, source, int(w), int(h), timeout=45)
         except RuntimeError as e:
             if "asks for pairing" in str(e):
-                return {"pair": True, "rule": code_rule(_pairing_state(rid))}
+                return {"pair": True, "rule": code_rule(_pairing_state(to))}
             if "MirrorSized" not in str(e) and "UnknownMethod" not in str(e):
                 decky.logger.info(f"start: {e}")
                 # An older Decky part than the Flatpak: that, not luchd's words, is what to fix (the panel says how).
@@ -877,18 +907,19 @@ class Plugin:
                 if old and source.startswith("fast"):
                     return {"error": str(e), "decky_old": old}
                 return {"error": str(e)}
-            _call("Mirror", "ss", rid, source)  # an older luchd without MirrorSized: 1920x1080
+            _call("Mirror", "ss", to, source)  # an older luchd without MirrorSized: 1920x1080
         return {}
 
     async def pair(self, rid: str, code: str, source: str, size: str, password: bool = False):
         """The code the receiver shows (its digits; an AirPlay device's password as typed); then the show starts.
         {"error": ...} in words when it did not take."""
+        to = await asyncio.to_thread(_target, rid)
         if not password:
             code = clean_code(code)
             if code is None:
-                return {"error": "not a code", "pair": True, "rule": code_rule(_pairing_state(rid))}
+                return {"error": "not a code", "pair": True, "rule": code_rule(_pairing_state(to))}
         try:
-            await asyncio.to_thread(_gdbus, "Pair", rid, code, timeout=60)
+            await asyncio.to_thread(_gdbus, "Pair", to, code, timeout=60)
         except RuntimeError as e:
             # A wrong code ends that pairing: connecting again puts a new code on the TV (or says why it does not).
             decky.logger.info(f"pair: {e}")

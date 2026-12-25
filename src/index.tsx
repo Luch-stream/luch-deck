@@ -42,6 +42,8 @@ type Receiver = {
   source: string;
   size: string;
   codec: string;
+  ways: string[]; // the kinds of ways the screen may go there, luchd's best first
+  way: string; // "auto" or one of them
 };
 
 type Install = { running: boolean; done: boolean; stage: number; text: string; error: string };
@@ -72,6 +74,7 @@ const start = callable<[string, string, string], Started>("start");
 const pair = callable<[string, string, string, string, boolean], Started>("pair");
 const stop = callable<[string], void>("stop");
 const chooseCodec = callable<[string, string], void>("choose_codec");
+const chooseWay = callable<[string, string], void>("choose_way");
 const setLocalAudio = callable<[boolean], void>("set_local_audio");
 const setDimScreen = callable<[boolean], void>("set_dim_screen");
 const installLuch = callable<[], void>("install_luch");
@@ -81,6 +84,12 @@ import { lang, t } from "./i18n";
 import { qrFor, qrPath } from "./qr";
 
 const srcTitle = (v: string) => t(v);
+
+// The ways' names are the makers' own, the same in every language; Luch's is the app's.
+const WAYS: Record<string, string> = { cast: "Google Cast", miracast: "Miracast", airplay: "AirPlay", dlna: "DLNA" };
+const wayTitle = (kind: string) => (kind === "luch" ? t("appName") : WAYS[kind] ?? kind);
+// The way the next show takes: the chosen one while it is there, else luchd's best.
+const wayNow = (r: Receiver) => (r.ways.includes(r.way) ? r.way : r.ways[0]);
 
 // A row of text with air around it (the panel packs its rows tightly).
 const Gap = ({ children, below = 10, size, dim }: { children: any; below?: number; size?: number; dim?: boolean }) => (
@@ -310,7 +319,7 @@ function Content() {
                     <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
                   </div>
                   <div style={{ fontSize: "12px", opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
-                    {r.mirroring ? t("mirroring") : `${srcTitle(r.source)} · ${short(r.size)}`}
+                    {r.mirroring ? t("mirroring") : `${wayNow(r) ? wayTitle(wayNow(r)) + " · " : ""}${srcTitle(r.source)} · ${short(r.size)}`}
                   </div>
                 </DialogButton>
                 <DialogButton
@@ -323,6 +332,23 @@ function Content() {
             </PanelSectionRow>
             {open[r.id] && (
               <>
+            {r.ways.length > 1 && (
+              <PanelSectionRow>
+                <DropdownItem
+                  label={t("way")}
+                  description={wayNow(r) === "luch" ? undefined : t("waySlower")}
+                  rgOptions={[
+                    { data: "auto", label: t("wayAuto").replace("%s", wayTitle(r.ways[0])) },
+                    ...r.ways.map((v) => ({ data: v, label: wayTitle(v) })),
+                  ]}
+                  selectedOption={r.ways.includes(r.way) ? r.way : "auto"}
+                  onChange={async (o) => {
+                    await chooseWay(r.id, o.data);
+                    refresh();
+                  }}
+                />
+              </PanelSectionRow>
+            )}
             <PanelSectionRow>
               <DropdownItem
                 label={t("mode")}

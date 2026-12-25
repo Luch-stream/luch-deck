@@ -640,6 +640,38 @@ class TheDeckyPartBehindTheFlatpak(Base):
             self.assertNotIn("decky_old", got)
 
 
+class TheWayToADevice(unittest.IsolatedAsyncioTestCase):
+    ROWS = [{"id": "mac", "transports": [
+        {"kind": "luch", "id": "mac", "can": ["mirror", "media"]},
+        {"kind": "airplay", "id": "airplay:1", "can": ["mirror"]},
+        {"kind": "dlna", "id": "dlna:1", "can": ["media"]}]}]
+
+    async def started_on(self, way, rows=None):
+        asked = []
+
+        def call(method, *a, **k):
+            return {"data": [main.json.dumps(self.ROWS if rows is None else rows)]} if method == "Devices" else {"data": [[]]}
+        saved = {"mac": {"way": way}} if way else {}
+        with mock.patch.object(main, "_call", side_effect=call), mock.patch.object(main, "_load", return_value=saved), \
+                mock.patch.object(main, "_save"), mock.patch.object(main, "_gdbus", side_effect=lambda *a, **k: asked.append(a)):
+            await main.Plugin().start("mac", "fast", "1920x1080")
+            await main.Plugin().pair("mac", "123456", "fast", "1920x1080")
+        self.assertEqual([a[0] for a in asked], ["MirrorSized", "Pair", "MirrorSized"])
+        self.assertEqual(len({a[1] for a in asked}), 1, "the code goes where the show does")
+        return asked[0][1]
+
+    async def test_the_chosen_way_is_asked_for_by_its_own_id(self):
+        self.assertEqual(await self.started_on("airplay"), "airplay:1")
+        self.assertEqual(await self.started_on("luch"), "mac")
+
+    async def test_no_choice_or_one_that_is_gone_leaves_it_to_luchd(self):
+        self.assertEqual(await self.started_on(None), "mac")
+        self.assertEqual(await self.started_on("auto"), "mac")
+        self.assertEqual(await self.started_on("miracast"), "mac")
+        self.assertEqual(await self.started_on("dlna"), "mac", "a way that shows no screen")
+        self.assertEqual(await self.started_on("airplay", rows=[]), "mac")
+
+
 class TheGamesLayer(Base):
     def register(self, home):
         def as_user(*args, **kw):
