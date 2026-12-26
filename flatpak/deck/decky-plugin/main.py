@@ -852,10 +852,20 @@ def _save(data):
         os.close(fd)
 
 
+# When the panel last asked for its state.
+_asked = float("-inf")
+
+
 class Plugin:
     async def state(self):
         """Everything the panel shows: receivers, sources, the saved choice per receiver, LocalAudio."""
+        # The open panel asks every 2 s: a longer silence before means it has just opened. luchd looks for TVs by
+        # itself only while a list is open.
+        global _asked
+        opened, _asked = time.monotonic() - _asked > 10, time.monotonic()
         try:
+            if opened:
+                _call("Refresh")
             rows = _call("Receivers")["data"][0]
         except Exception as e:  # luchd not running, or no busctl
             return {"up": False, "error": str(e), "receivers": [], "installed": _installed(), "install": dict(_inst)}
